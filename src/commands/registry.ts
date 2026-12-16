@@ -1,0 +1,120 @@
+import type { Command } from './types.js';
+import { pingCommand, helpCommand, statsCommand } from './general.js';
+import {
+  announceCommand,
+  announceallCommand,
+  tagallCommand,
+  addfaqCommand,
+  delfaqCommand,
+  faqCommand,
+  askCommand,
+  botCommand,
+  adviseCommand,
+} from './assistant.js';
+import {
+  warnCommand,
+  unwarnCommand,
+  warnsCommand,
+  banCommand,
+  muteCommand,
+  unmuteCommand,
+  antilinkCommand,
+  antispamCommand,
+  addwordCommand,
+  delwordCommand,
+  wordsCommand,
+  welcomeCommand,
+  setwelcomeCommand,
+  allowCommand,
+  disallowCommand,
+  allowlistCommand,
+  settingsCommand,
+} from './admin.js';
+
+export const everyoneCommands: Command[] = [pingCommand, helpCommand, statsCommand, faqCommand, askCommand];
+
+export const adminCommands: Command[] = [
+  announceCommand,
+  announceallCommand,
+  tagallCommand,
+  addfaqCommand,
+  delfaqCommand,
+  botCommand,
+  adviseCommand,
+  warnCommand,
+  unwarnCommand,
+  warnsCommand,
+  banCommand,
+  muteCommand,
+  unmuteCommand,
+  antilinkCommand,
+  antispamCommand,
+  addwordCommand,
+  delwordCommand,
+  wordsCommand,
+  welcomeCommand,
+  setwelcomeCommand,
+  allowCommand,
+  disallowCommand,
+  allowlistCommand,
+  settingsCommand,
+];
+
+export interface HelpSection {
+  title: string;
+  lines: string[];
+}
+
+/** Справка собирается здесь — роутер склеивает секции один раз. */
+export const HELP_SECTIONS: HelpSection[] = [
+  {
+    title: '📋 Общие команды',
+    lines: [
+      '`!help` — эта справка',
+      '`!ping` — проверить, что бот жив',
+      '`!stats` — ваша статистика (топ чата: `!stats top`)',
+      '`!faq` — частые вопросы группы',
+      '`!ask <вопрос>` — спросить FAQ-помощника',
+    ],
+  },
+  {
+    title: '📣 Объявления (админам)',
+    lines: [
+      '`!announce <текст>` — объявление в эту группу',
+      '`!announceall <текст>` — объявление во все группы',
+      '`!tagall [текст]` — с упоминанием всех участников',
+    ],
+  },
+  {
+    title: '🤖 Помощник (админам)',
+    lines: [
+      '`!bot <фраза>` — команда на русском: «!bot включи антиссылки»',
+      '`!advise` — рекомендации по настройке группы',
+      '`!addfaq вопрос | ответ` — добавить в FAQ',
+      '`!delfaq <номер>` — удалить из FAQ',
+    ],
+  },
+  {
+    title: '🔨 Модерация (админам)',
+    lines: [
+      '`!warn @user [причина]` — выдать предупреждение',
+      '`!unwarn @user` — снять одно предупреждение',
+      '`!warns @user` — показать варны и историю',
+      '`!ban @user` — исключить из группы немедленно',
+      '`!mute [минуты]` — закрыть чат (по умолчанию 5, 0 — без таймера)',
+      '`!unmute` — открыть чат',
+    ],
+  },
+  {
+    title: '⚙️ Настройки (админам)',
+    lines: [
+      '`!antilink on|off` — удалять ссылки вне белого списка',
+      '`!antispam on|off` — флуд-контроль',
+      '`!addword <слово>` / `!delword <слово>` / `!words` — стоп-слова',
+      '`!welcome on|off` — приветствие новичков',
+      '`!setwelcome <текст>` — шаблон приветствия, {user} — упоминание',
+      '`!allow <домен>` / `!disallow <домен>` / `!allowlist` — белый список ссылок',
+      '`!settings` — текущие настройки группы',
+    ],
+  },
+];

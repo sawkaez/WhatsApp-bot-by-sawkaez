@@ -1,0 +1,117 @@
+import { parseCommand } from './args.js';
+import { adminCommands, everyoneCommands, HELP_SECTIONS } from './registry.js';
+import { jidMatch } from '../wa/jids.js';
+/**
+ * Диспетчер команд. Возвращает true, если текст был командой (и обработан),
+ * чтобы автомодерация могла пропустить его.
+ */
+export class CommandRouter {
+    deps;
+    commands = new Map();
+    helpText;
+    constructor(deps) {
+        this.deps = deps;
+        for (const cmd of [...everyoneCommands, ...adminCommands]) {
+            this.commands.set(cmd.name, cmd);
+        }
+        this.helpText = HELP_SECTIONS.map((s) => `*${s.title}*\n${s.lines.join('\n')}`).join('\n\n');
+    }
+    get help() {
+        return this.helpText;
+    }
+    /** Владелец бота: точное совпадение по JID или через LID-алиасы. */
+    isOwner(senderJid) {
+        const owners = this.deps.config.ownerJids;
+        if (owners.length === 0)
+            return false;
+        const candidates = this.deps.repos.lidMappings.aliases(senderJid);
+        return owners.some((o) => candidates.some((c) => jidMatch(o, c)));
+    }
+    /**
+     * Отказ «нет прав»: короткое сообщение, которое само удаляется через
+     * ADMIN_DENIAL_DELETE_SECONDS секунд, чтобы не засорять чат.
+     */
+    async denyNoRights(chatJid) {
+        let sentId = null;
+        try {
+            sentId = await this.deps.gateway.sendText(chatJid, '⛔ У вас нет прав администратора.');
+        }
+        catch {
+            return;
+        }
+        const ttl = this.deps.config.adminDenialDeleteSec;
+        if (!sentId || ttl <= 0)
+            return;
+        const t = setTimeout(() => {
+            this.deps.gateway.deleteMessage(chatJid, sentId, '', true).catch(() => undefined);
+        }, ttl * 1000);
+        t.unref?.();
+    }
+    async dispatch(msg, isGroup, raw) {
+        const d = this.deps;
+        const parsed = parseCommand(msg.text, d.config.prefix);
+        if (!parsed)
+            return false;
+        const cmd = this.commands.get(parsed.name);
+        // Неизвестная «команда» — это обычное сообщение: возвращаем false,
+        // чтобы оно прошло автомодерацию (иначе «!a !a !a…» обходил бы анти-спам).
+        if (!cmd)
+            return false;
+        const ctx = {
+            msg,
+            chatJid: msg.chatJid,
+            senderJid: msg.senderJid,
+            isGroup,
+            parsed,
+            raw,
+        };
+        try {
+            // --- Проверки доступа ---
+            if (cmd.groupOnly && !isGroup) {
+                await d.gateway.sendText(ctx.chatJid, '⛔ Эта команда работает только в группах.');
+                return true;
+            }
+            if (cmd.adminOnly && isGroup) {
+                // Владелец бота (BOT_OWNER) имеет доступ в любой группе; LID-форма
+                // учитывается через резолвер маппингов.
+                const isOwner = this.isOwner(ctx.senderJid);
+                const isAdmin = isOwner || (await d.roles.isGroupAdmin(ctx.chatJid, ctx.senderJid));
+                if (!isAdmin) {
+                    await this.denyNoRights(ctx.chatJid);
+                    return true;
+                }
+            }
+            if (cmd.needsBotAdmin && isGroup) {
+                const botAdmin = await d.roles.isBotAdmin(ctx.chatJid);
+                if (!botAdmin) {
+                    await d.gateway.sendText(ctx.chatJid, '⚠️ Для этой команды мне нужны права администратора группы. Назначьте меня администратором и попробуйте снова.');
+                    return true;
+                }
+            }
+            const reply = await cmd.run(ctx, {
+                repos: d.repos,
+                gateway: d.gateway,
+                roles: d.roles,
+                identity: d.identity,
+                config: d.config,
+                warns: d.warns,
+                mutes: d.mutes,
+                announcements: d.announcements,
+                faq: d.faq,
+                logger: d.logger,
+                helpText: this.helpText,
+            });
+            if (reply) {
+                await d.gateway.sendText(ctx.chatJid, reply);
+            }
+        }
+        catch (err) {
+            d.logger.error({ err, chat: ctx.chatJid, cmd: parsed.name }, 'command failed');
+            await d.gateway
+                .sendText(ctx.chatJid, `❌ Не удалось выполнить команду «${cmd.name}». Детали — в логах бота.`)
+                .catch(() => undefined);
+        }
+        return true;
+    }
+}
+//# sourceMappingURL=index.js.map

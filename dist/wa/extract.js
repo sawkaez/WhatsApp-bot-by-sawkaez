@@ -1,0 +1,114 @@
+/**
+ * Извлечение данных из сырого сообщения WhatsApp. Осознанно работает через
+ * unknown + сужение, чтобы не тянуть типы Baileys в команды и тесты.
+ * Адаптер (src/wa/) передаёт сюда настоящий WAMessage.
+ */
+function isRecord(v) {
+    return typeof v === 'object' && v !== null;
+}
+/** Обёртки, которые нужно развернуть, чтобы добраться до реального контента. */
+const WRAPPER_KEYS = [
+    'ephemeralMessage',
+    'viewOnceMessage',
+    'viewOnceMessageV2',
+    'viewOnceMessageV2Extension',
+    'documentWithCaptionMessage',
+    'groupMentionedMessage',
+];
+export function unwrapMessage(raw) {
+    if (!isRecord(raw))
+        return null;
+    let msg = raw.message;
+    if (!isRecord(msg))
+        return null;
+    for (let guard = 0; guard < 10; guard++) {
+        const wrapper = WRAPPER_KEYS.find((k) => isRecord(msg[k]));
+        if (wrapper) {
+            const inner = msg[wrapper];
+            const next = isRecord(inner) ? inner.message : undefined;
+            if (!isRecord(next))
+                break;
+            msg = next;
+            continue;
+        }
+        // Отредактированные сообщения: protocolMessage { type: MESSAGE_EDIT, editedMessage }
+        const proto = msg.protocolMessage;
+        if (isRecord(proto) && isRecord(proto.editedMessage)) {
+            msg = proto.editedMessage;
+            continue;
+        }
+        break;
+    }
+    return isRecord(msg) ? msg : null;
+}
+/** Текст сообщения: conversation / extendedText / подписи к медиа. */
+export function extractText(raw) {
+    const msg = unwrapMessage(raw);
+    if (!msg)
+        return '';
+    if (typeof msg.conversation === 'string')
+        return msg.conversation;
+    const ext = msg.extendedTextMessage;
+    if (isRecord(ext) && typeof ext.text === 'string')
+        return ext.text;
+    for (const key of ['imageMessage', 'videoMessage', 'documentMessage']) {
+        const media = msg[key];
+        if (isRecord(media) && typeof media.caption === 'string')
+            return media.caption;
+    }
+    return '';
+}
+/** Поля, у которых бывает contextInfo (упоминания, цитаты). */
+const CONTEXT_HOSTS = [
+    'extendedTextMessage',
+    'imageMessage',
+    'videoMessage',
+    'documentMessage',
+    'audioMessage',
+    'stickerMessage',
+    'locationMessage',
+    'contactMessage',
+    'contactsArrayMessage',
+    'pollCreationMessage',
+    'pollCreationMessageV2',
+    'pollCreationMessageV3',
+    'buttonsMessage',
+    'listMessage',
+    'templateMessage',
+    'interactiveMessage',
+    'productMessage',
+    'orderMessage',
+    'invoiceMessage',
+    'eventMessage',
+];
+function findContextInfo(msg) {
+    if (isRecord(msg.contextInfo))
+        return msg.contextInfo;
+    for (const key of CONTEXT_HOSTS) {
+        const host = msg[key];
+        if (isRecord(host) && isRecord(host.contextInfo))
+            return host.contextInfo;
+    }
+    return null;
+}
+/** JID'ы упомянутых пользователей (в тексте видны как «@7900…»). */
+export function getMentions(raw) {
+    const msg = unwrapMessage(raw);
+    if (!msg)
+        return [];
+    const ctx = findContextInfo(msg);
+    const list = ctx?.mentionedJid;
+    if (!Array.isArray(list))
+        return [];
+    return list.filter((j) => typeof j === 'string' && j.length > 0);
+}
+/** Автор процитированного сообщения (в группах — contextInfo.participant). */
+export function getQuotedParticipant(raw) {
+    const msg = unwrapMessage(raw);
+    if (!msg)
+        return null;
+    const ctx = findContextInfo(msg);
+    const p = ctx?.participant;
+    return typeof p === 'string' && p.length > 0 ? p : null;
+}
+//# sourceMappingURL=extract.js.map

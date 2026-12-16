@@ -1,0 +1,7 @@
+auth/
+.env
+.env.*
+!.env.example
+*.db-wal
+*.db-shm
+node_modules/
