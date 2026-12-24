@@ -75,6 +75,10 @@ export class AnnouncementsRepo {
     setStatus(id, status) {
         this.db.prepare('UPDATE announcements SET status = ? WHERE id = ?').run(status, id);
     }
+    /** Снять с паузы. Отсчёт расписания начинается заново: пропущенное на паузе время не досылается. */
+    resume(id, status, nowSec = Math.floor(Date.now() / 1000)) {
+        this.db.prepare('UPDATE announcements SET status = ?, created_at = ? WHERE id = ?').run(status, nowSec, id);
+    }
     delete(id) {
         return this.db.prepare('DELETE FROM announcements WHERE id = ?').run(id).changes > 0;
     }

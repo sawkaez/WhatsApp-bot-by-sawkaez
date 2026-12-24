@@ -409,6 +409,20 @@ describe('Объявления (API панели)', () => {
     expect(repos.announcements.list()).toEqual([]);
   });
 
+  it('resume регулярного после пропущенного времени ничего не досылает', async () => {
+    const cookie = await login();
+    const id = repos.announcements.create(
+      { content: 'x', targetJids: [CHAT], mentionAll: false, pinMessage: false, schedule: { time: '00:00', days: [] } },
+      Math.floor(Date.now() / 1000) - 3 * 86_400,
+    );
+    await app.inject({ method: 'POST', url: `/api/announcements/${id}/pause`, headers: { cookie } });
+    await app.inject({ method: 'POST', url: `/api/announcements/${id}/resume`, headers: { cookie } });
+    expect(repos.announcements.get(id)!.status).toBe('active');
+
+    await new AnnouncementEngine({ repos, gateway: gw, logger: silentLogger() }).tick(); // 00:00 сегодня уже прошло
+    expect(gw.sent).toEqual([]);
+  });
+
   it('send несуществующего — 404', async () => {
     const cookie = await login();
     const res = await app.inject({ method: 'POST', url: '/api/announcements/777/send', headers: { cookie } });
