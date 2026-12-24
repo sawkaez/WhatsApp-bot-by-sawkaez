@@ -5,6 +5,7 @@ import type { AppConfig } from './config.js';
 import { CommandRouter } from './commands/index.js';
 import type { Repos } from './db/index.js';
 import { FaqHandler } from './handlers/faq.js';
+import { ChatCleaner } from './handlers/chatCleaner.js';
 import { GreetingsHandler } from './handlers/greetings.js';
 import { ModerationHandler, type SenderInfo } from './handlers/moderation.js';
 import { WarnService } from './handlers/warnService.js';
@@ -13,7 +14,7 @@ import { LinkStrikes } from './middlewares/linkStrikes.js';
 import { MuteScheduler } from './middlewares/muteScheduler.js';
 import type { InboundMessage } from './ports.js';
 import { BaileysGateway } from './wa/adapter.js';
-import { extractPollText, extractText, isEditEnvelope } from './wa/extract.js';
+import { extractPollText, extractText, isChatContent, isEditEnvelope, revokedMessageId } from './wa/extract.js';
 import { BaileysIdentity } from './wa/identity.js';
 import { MessageCache } from './wa/messageCache.js';
 import { BaileysChatRoles } from './wa/roles.js';
@@ -43,6 +44,7 @@ export class ModerationBot {
   private readonly subjectCaptureAt = new Map<string, number>();
   /** Движок рассылок — публичный: панель шлёт объявления через него. */
   readonly announcements: AnnouncementEngine;
+  private readonly cleaner: ChatCleaner;
   private readonly identity: BaileysIdentity;
   private readonly roles: BaileysChatRoles;
   private readonly warns: WarnService;
@@ -56,7 +58,8 @@ export class ModerationBot {
   constructor(private readonly deps: BotDeps) {
     const { sock, repos, config, logger, metadataCache } = deps;
 
-    this.gateway = new BaileysGateway(sock, logger);
+    this.gateway = new BaileysGateway(sock, logger, repos.messageLog);
+    this.cleaner = new ChatCleaner({ repos, gateway: this.gateway, logger });
     // sock.user в v7 — live-геттер над creds.me: при свежей привязке он
     // появляется только после сканирования QR, поэтому передаём геттер,
     // а не снапшот — иначе бот навсегда остался бы «без лица».
@@ -109,6 +112,7 @@ export class ModerationBot {
       warns: this.warns,
       mutes: this.mutes,
       announcements: this.announcements,
+      cleaner: this.cleaner,
       faq: this.faq,
       logger,
     });
@@ -124,6 +128,7 @@ export class ModerationBot {
     const { sock, logger } = this.deps;
 
     sock.ev.on('messages.upsert', ({ messages, type }) => {
+      for (const msg of messages) this.logForClear(msg);
       // 'append' — подгрузка истории, её не модерируем (дополнительно к shouldSyncHistoryMessage).
       if (type !== 'notify') return;
       for (const msg of messages) {
@@ -209,6 +214,24 @@ export class ModerationBot {
   stop(): void {
     this.mutes.stop();
     this.announcements.stop();
+  }
+
+  /** Запомнить ключ сообщения, чтобы его можно было удалить при очистке чата. */
+  private logForClear(msg: WAMessage): void {
+    const { remoteJid: chatJid, id: messageId } = msg.key;
+    if (!chatJid || !isJidGroup(chatJid) || !messageId || !msg.message) return;
+    const { messageLog } = this.deps.repos;
+    const deletedId = revokedMessageId(msg);
+    if (deletedId !== null) messageLog.remove(chatJid, deletedId);
+    if (!isChatContent(msg)) return;
+    messageLog.add({
+      chatJid,
+      messageId,
+      senderJid: msg.key.participant ?? '',
+      fromMe: msg.key.fromMe === true,
+      rawKey: msg.key,
+      sentAt: messageTimestampMs(msg),
+    });
   }
 
   private async handleMessage(msg: WAMessage): Promise<void> {

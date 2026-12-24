@@ -3,6 +3,7 @@ const DEFAULTS = {
     antilink: false,
     antispam: false,
     welcomeEnabled: false,
+    softMode: false,
     welcomeText: DEFAULT_WELCOME_TEXT,
 };
 /** Имена колонок захардкожены здесь — пользовательский ввод в SQL не попадает. */
@@ -10,6 +11,7 @@ const TOGGLE_COLUMNS = {
     antilink: 'antilink',
     antispam: 'antispam',
     welcome: 'welcome_enabled',
+    soft: 'soft_mode',
 };
 export class ChatsRepo {
     db;
@@ -27,6 +29,7 @@ export class ChatsRepo {
             antilink: row.antilink === 1,
             antispam: row.antispam === 1,
             welcomeEnabled: row.welcome_enabled === 1,
+            softMode: row.soft_mode === 1,
             welcomeText: row.welcome_text,
         };
     }

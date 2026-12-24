@@ -1,4 +1,5 @@
 import type { Logger } from 'pino';
+import type { MessageLogRepo } from '../db/repositories/messageLog.js';
 import type { GroupGateway } from '../ports.js';
 
 /**
@@ -18,6 +19,7 @@ export class BaileysGateway implements GroupGateway {
   constructor(
     private readonly sock: MinimalGroupSocket,
     private readonly logger: Logger,
+    private readonly messageLog?: MessageLogRepo,
   ) {}
 
   async sendText(chatJid: string, text: string, mentions?: string[]): Promise<string | null> {
@@ -25,7 +27,9 @@ export class BaileysGateway implements GroupGateway {
     if (mentions && mentions.length > 0) content.mentions = mentions;
     const result = await this.sock.sendMessage(chatJid, content);
     const id = (result as { key?: { id?: unknown } } | null | undefined)?.key?.id;
-    return typeof id === 'string' ? id : null;
+    if (typeof id !== 'string') return null;
+    this.messageLog?.add({ chatJid, messageId: id, senderJid: '', fromMe: true, sentAt: Date.now() });
+    return id;
   }
 
   /**
@@ -54,6 +58,7 @@ export class BaileysGateway implements GroupGateway {
       if (!fromMe) key.participant = senderJid;
     }
     await this.sock.sendMessage(chatJid, { delete: key });
+    this.messageLog?.remove(chatJid, messageId);
   }
 
   async removeParticipant(chatJid: string, userJid: string): Promise<void> {

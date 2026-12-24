@@ -2,6 +2,7 @@ import { isJidGroup } from '@whiskeysockets/baileys';
 import { AnnouncementEngine } from './announcements/engine.js';
 import { CommandRouter } from './commands/index.js';
 import { FaqHandler } from './handlers/faq.js';
+import { ChatCleaner } from './handlers/chatCleaner.js';
 import { GreetingsHandler } from './handlers/greetings.js';
 import { ModerationHandler } from './handlers/moderation.js';
 import { WarnService } from './handlers/warnService.js';
@@ -9,7 +10,7 @@ import { FloodLimiter } from './middlewares/floodLimiter.js';
 import { LinkStrikes } from './middlewares/linkStrikes.js';
 import { MuteScheduler } from './middlewares/muteScheduler.js';
 import { BaileysGateway } from './wa/adapter.js';
-import { extractPollText, extractText, isEditEnvelope } from './wa/extract.js';
+import { extractPollText, extractText, isChatContent, isEditEnvelope, revokedMessageId } from './wa/extract.js';
 import { BaileysIdentity } from './wa/identity.js';
 import { BaileysChatRoles } from './wa/roles.js';
 /** Время жизни «страйка» анти-ссылок: повторная ссылка в течение 10 минут → варн. */
@@ -26,6 +27,7 @@ export class ModerationBot {
     subjectCaptureAt = new Map();
     /** Движок рассылок — публичный: панель шлёт объявления через него. */
     announcements;
+    cleaner;
     identity;
     roles;
     warns;
@@ -38,7 +40,8 @@ export class ModerationBot {
     constructor(deps) {
         this.deps = deps;
         const { sock, repos, config, logger, metadataCache } = deps;
-        this.gateway = new BaileysGateway(sock, logger);
+        this.gateway = new BaileysGateway(sock, logger, repos.messageLog);
+        this.cleaner = new ChatCleaner({ repos, gateway: this.gateway, logger });
         // sock.user в v7 — live-геттер над creds.me: при свежей привязке он
         // появляется только после сканирования QR, поэтому передаём геттер,
         // а не снапшот — иначе бот навсегда остался бы «без лица».
@@ -92,6 +95,7 @@ export class ModerationBot {
             warns: this.warns,
             mutes: this.mutes,
             announcements: this.announcements,
+            cleaner: this.cleaner,
             faq: this.faq,
             logger,
         });
@@ -105,6 +109,8 @@ export class ModerationBot {
     start() {
         const { sock, logger } = this.deps;
         sock.ev.on('messages.upsert', ({ messages, type }) => {
+            for (const msg of messages)
+                this.logForClear(msg);
             // 'append' — подгрузка истории, её не модерируем (дополнительно к shouldSyncHistoryMessage).
             if (type !== 'notify')
                 return;
@@ -195,6 +201,26 @@ export class ModerationBot {
     stop() {
         this.mutes.stop();
         this.announcements.stop();
+    }
+    /** Запомнить ключ сообщения, чтобы его можно было удалить при очистке чата. */
+    logForClear(msg) {
+        const { remoteJid: chatJid, id: messageId } = msg.key;
+        if (!chatJid || !isJidGroup(chatJid) || !messageId || !msg.message)
+            return;
+        const { messageLog } = this.deps.repos;
+        const deletedId = revokedMessageId(msg);
+        if (deletedId !== null)
+            messageLog.remove(chatJid, deletedId);
+        if (!isChatContent(msg))
+            return;
+        messageLog.add({
+            chatJid,
+            messageId,
+            senderJid: msg.key.participant ?? '',
+            fromMe: msg.key.fromMe === true,
+            rawKey: msg.key,
+            sentAt: messageTimestampMs(msg),
+        });
     }
     async handleMessage(msg) {
         const chatJid = msg.key.remoteJid;

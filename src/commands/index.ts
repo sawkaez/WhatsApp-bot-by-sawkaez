@@ -1,6 +1,7 @@
 import type { Logger } from 'pino';
 import type { AppConfig } from '../config.js';
 import type { Repos } from '../db/index.js';
+import type { ChatCleaner } from '../handlers/chatCleaner.js';
 import type { MuteScheduler } from '../middlewares/muteScheduler.js';
 import type { BotIdentity, ChatRoles, GroupGateway, InboundMessage } from '../ports.js';
 import type { WarnService } from '../handlers/warnService.js';
@@ -17,6 +18,7 @@ export interface CommandRouterDeps {
   config: AppConfig;
   warns: WarnService;
   mutes: MuteScheduler;
+  cleaner: ChatCleaner;
   announcements: import('../announcements/engine.js').AnnouncementEngine;
   faq: import('../handlers/faq.js').FaqHandler;
   logger: Logger;
@@ -134,6 +136,7 @@ export class CommandRouter {
         config: d.config,
         warns: d.warns,
         mutes: d.mutes,
+        cleaner: d.cleaner,
         announcements: d.announcements,
         faq: d.faq,
         logger: d.logger,

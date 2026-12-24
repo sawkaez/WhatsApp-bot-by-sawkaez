@@ -8,6 +8,7 @@ import { MutesRepo } from './repositories/mutes.js';
 import { LidMappingsRepo } from './repositories/lidMappings.js';
 import { AdminLogRepo } from './repositories/adminLog.js';
 import { AnnouncementsRepo } from './repositories/announcements.js';
+import { MessageLogRepo } from './repositories/messageLog.js';
 import { FaqRepo } from './repositories/faq.js';
 export function createRepos(db, bus) {
     const lidMappings = new LidMappingsRepo(db);
@@ -22,6 +23,7 @@ export function createRepos(db, bus) {
         adminLog: new AdminLogRepo(db, bus),
         announcements: new AnnouncementsRepo(db),
         faq: new FaqRepo(db),
+        messageLog: new MessageLogRepo(db),
     };
 }
 export { createDb };

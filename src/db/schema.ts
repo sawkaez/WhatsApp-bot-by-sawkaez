@@ -10,6 +10,7 @@ CREATE TABLE IF NOT EXISTS chats (
   antispam        INTEGER NOT NULL DEFAULT 0,
   welcome_enabled INTEGER NOT NULL DEFAULT 0,
   welcome_text    TEXT    NOT NULL DEFAULT 'Добро пожаловать в группу, {user}! 👋',
+  soft_mode       INTEGER NOT NULL DEFAULT 0, -- варны без автоматического исключения
   created_at      INTEGER NOT NULL DEFAULT (unixepoch()),
   updated_at      INTEGER NOT NULL DEFAULT (unixepoch())
 );
@@ -74,7 +75,7 @@ CREATE TABLE IF NOT EXISTS admin_log (
   id         INTEGER PRIMARY KEY AUTOINCREMENT,
   chat_jid   TEXT    NOT NULL,
   user_jid   TEXT    NOT NULL,
-  kind       TEXT    NOT NULL,   -- link|spam|badword|warn|kick|ban|mute|unmute|announce|settings
+  kind       TEXT    NOT NULL,   -- link|spam|badword|warn|kick|ban|mute|unmute|announce|settings|clear
   detail     TEXT    NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL DEFAULT (unixepoch())
 );
@@ -98,6 +99,18 @@ CREATE TABLE IF NOT EXISTS announcements (
   created_at   INTEGER NOT NULL DEFAULT (unixepoch())
 );
 CREATE INDEX IF NOT EXISTS idx_announcements_status ON announcements (status);
+
+-- Ключи недавних сообщений (без текста) для очистки чата.
+CREATE TABLE IF NOT EXISTS message_log (
+  chat_jid   TEXT    NOT NULL,
+  message_id TEXT    NOT NULL,
+  sender_jid TEXT    NOT NULL,
+  from_me    INTEGER NOT NULL,
+  raw_key    TEXT,
+  sent_at    INTEGER NOT NULL,             -- unix-время в миллисекундах
+  PRIMARY KEY (chat_jid, message_id)
+);
+CREATE INDEX IF NOT EXISTS idx_message_log_sent ON message_log (sent_at);
 
 -- FAQ по группам (вопрос-ответ для помощника).
 CREATE TABLE IF NOT EXISTS faq (

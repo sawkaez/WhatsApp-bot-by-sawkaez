@@ -2,9 +2,11 @@
 export class BaileysGateway {
     sock;
     logger;
-    constructor(sock, logger) {
+    messageLog;
+    constructor(sock, logger, messageLog) {
         this.sock = sock;
         this.logger = logger;
+        this.messageLog = messageLog;
     }
     async sendText(chatJid, text, mentions) {
         const content = { text };
@@ -12,7 +14,10 @@ export class BaileysGateway {
             content.mentions = mentions;
         const result = await this.sock.sendMessage(chatJid, content);
         const id = result?.key?.id;
-        return typeof id === 'string' ? id : null;
+        if (typeof id !== 'string')
+            return null;
+        this.messageLog?.add({ chatJid, messageId: id, senderJid: '', fromMe: true, sentAt: Date.now() });
+        return id;
     }
     /**
      * Удаление сообщения для всех. Для чужих сообщений в группе нужно
@@ -34,6 +39,7 @@ export class BaileysGateway {
                 key.participant = senderJid;
         }
         await this.sock.sendMessage(chatJid, { delete: key });
+        this.messageLog?.remove(chatJid, messageId);
     }
     async removeParticipant(chatJid, userJid) {
         const result = await this.sock.groupParticipantsUpdate(chatJid, [userJid], 'remove');

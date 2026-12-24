@@ -18,6 +18,8 @@ import {
   banCommand,
   muteCommand,
   unmuteCommand,
+  clearCommand,
+  softCommand,
   antilinkCommand,
   antispamCommand,
   addwordCommand,
@@ -47,6 +49,8 @@ export const adminCommands: Command[] = [
   banCommand,
   muteCommand,
   unmuteCommand,
+  clearCommand,
+  softCommand,
   antilinkCommand,
   antispamCommand,
   addwordCommand,
@@ -103,6 +107,7 @@ export const HELP_SECTIONS: HelpSection[] = [
       '`!ban @user` — исключить из группы немедленно',
       '`!mute [минуты]` — закрыть чат (по умолчанию 5, 0 — без таймера)',
       '`!unmute` — открыть чат',
+      '`!clear [N]` — удалить последние N сообщений (по умолчанию 50, `all` — до 300)',
     ],
   },
   {
@@ -110,6 +115,7 @@ export const HELP_SECTIONS: HelpSection[] = [
     lines: [
       '`!antilink on|off` — удалять ссылки вне белого списка',
       '`!antispam on|off` — флуд-контроль',
+      '`!soft on|off` — мягкий режим: варны без исключения из группы',
       '`!addword <слово>` / `!delword <слово>` / `!words` — стоп-слова',
       '`!welcome on|off` — приветствие новичков',
       '`!setwelcome <текст>` — шаблон приветствия, {user} — упоминание',

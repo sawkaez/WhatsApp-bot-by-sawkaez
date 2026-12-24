@@ -2,7 +2,8 @@ import { mentionTag } from '../utils.js';
 /**
  * Единая точка выдачи предупреждений — используется и автомодерацией,
  * и командой !warn. Инкапсулирует эскалацию: при достижении лимита
- * пользователь исключается из группы, счётчик сбрасывается.
+ * пользователь исключается из группы, счётчик сбрасывается
+ * (в мягком режиме группы — решение остаётся за админами).
  */
 export class WarnService {
     deps;
@@ -39,6 +40,10 @@ export class WarnService {
         repos.adminLog.add(chatJid, targetJid, 'warn', `${count}/${config.maxWarns}: ${reason}`);
         if (count < config.maxWarns) {
             await this.safeSend(chatJid, `⚠️ ${tag} получил(а) предупреждение ${count}/${config.maxWarns}.\nПричина: ${reason}`, [targetJid]);
+            return { count, kicked: false };
+        }
+        if (repos.chats.get(chatJid).softMode) {
+            await this.safeSend(chatJid, `⚠️ ${tag}: предупреждений уже ${count} (лимит ${config.maxWarns}).\nПричина: ${reason}\nВключён мягкий режим: никого не исключаю, решают администраторы.`, [targetJid]);
             return { count, kicked: false };
         }
         try {
