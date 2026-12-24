@@ -94,6 +94,20 @@ describe('ModerationBot: обход фильтров', () => {
     expect(deletes()).toMatchObject([{ id: 'orig', participant: USER }]);
   });
 
+  it.each([
+    ['вопросе', { pollCreationMessageV3: { name: 'Заходи на evil.top', options: [{ optionName: 'да' }] } }],
+    ['варианте', { pollCreationMessage: { name: 'Куда?', options: [{ optionName: 'https://evil.top' }] } }],
+    ['обёртке V4', { pollCreationMessageV4: { message: { pollCreationMessage: { name: 'evil.top' } } } }],
+  ])('ссылка в опросе (в %s) удаляется', async (_where, message) => {
+    await receive(message, USER, 'poll');
+    expect(deletes()).toMatchObject([{ id: 'poll', participant: USER }]);
+  });
+
+  it('обычный опрос не трогаем и командой не считаем', async () => {
+    await receive({ pollCreationMessageV3: { name: '!ping', options: [{ optionName: 'да' }] } });
+    expect(sent).toEqual([]);
+  });
+
   it('служебный конверт правки не обрабатывается как новое сообщение', async () => {
     await receive({ protocolMessage: { key: { id: 'orig' }, editedMessage: { conversation: '!ping' } } });
     expect(sent).toEqual([]);

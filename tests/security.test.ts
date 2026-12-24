@@ -99,6 +99,23 @@ describe('Надёжность', () => {
     expect((warns as unknown as { locks: Map<string, unknown> }).locks.size).toBe(0);
   });
 
+  it('варны на номер и на LID одного человека складываются и приводят к кику', async () => {
+    const lid = '1029384756@lid';
+    repos.warns.add(CHAT, USER, null, 'a'); // пара ещё неизвестна
+    repos.warns.add(CHAT, lid, null, 'b');
+    repos.lidMappings.upsert(lid, USER);
+    expect(repos.warns.get(CHAT, USER)).toBe(2);
+    expect(repos.warns.listByChat(CHAT)).toMatchObject([{ count: 2 }]);
+    expect(repos.warns.history(CHAT, lid)).toHaveLength(2);
+    expect(repos.warns.remove(CHAT, lid)).toBe(1);
+    expect(repos.warns.add(CHAT, USER, null, 'c')).toBe(2);
+
+    const warns = new WarnService({ repos, gateway: gw, config: loadConfig({}), logger: silentLogger() });
+    expect(await warns.applyWarn(CHAT, lid, 'd', null)).toMatchObject({ count: 3, kicked: true });
+    expect(repos.warns.get(CHAT, USER)).toBe(0);
+    expect(repos.warns.listByChat(CHAT)).toEqual([]);
+  });
+
   it('мьют, истёкший при обрыве связи (428), не теряется', async () => {
     repos.mutes.set(CHAT, 1);
     const s = new MuteScheduler({

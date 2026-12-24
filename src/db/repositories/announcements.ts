@@ -74,12 +74,12 @@ function toRow(r: RawRow): AnnouncementRow {
 export class AnnouncementsRepo {
   constructor(private readonly db: DB) {}
 
-  create(input: AnnouncementInput): number {
+  create(input: AnnouncementInput, createdAtSec = Math.floor(Date.now() / 1000)): number {
     const status: AnnouncementStatus = input.schedule ? 'active' : 'pending';
     const res = this.db
       .prepare(
-        `INSERT INTO announcements (title, content, target_jids, mention_all, pin_message, schedule, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO announcements (title, content, target_jids, mention_all, pin_message, schedule, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.title ?? '',
@@ -89,6 +89,7 @@ export class AnnouncementsRepo {
         input.pinMessage ? 1 : 0,
         input.schedule ? JSON.stringify(input.schedule) : null,
         status,
+        createdAtSec,
       );
     return Number(res.lastInsertRowid);
   }

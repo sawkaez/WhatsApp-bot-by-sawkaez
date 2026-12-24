@@ -18,6 +18,7 @@ const WRAPPER_KEYS = [
     'associatedChildMessage',
     'groupStatusMessage',
     'groupStatusMessageV2',
+    'pollCreationMessageV4', // в отличие от остальных версий — обёртка, а не сам опрос
 ];
 export function unwrapMessage(raw) {
     if (!isRecord(raw))
@@ -75,6 +76,18 @@ export function extractText(raw) {
             return media.caption;
     }
     return '';
+}
+/** Вопрос и варианты опроса, по строке на каждый. Пустая строка — это не опрос. */
+export function extractPollText(raw) {
+    const msg = unwrapMessage(raw);
+    const key = msg && Object.keys(msg).find((k) => /^pollCreationMessage(?:V\d+)?$/.test(k) && isRecord(msg[k]));
+    if (!msg || !key)
+        return '';
+    const poll = msg[key];
+    const options = Array.isArray(poll.options) ? poll.options : [];
+    return [poll.name, ...options.map((o) => (isRecord(o) ? o.optionName : null))]
+        .filter((s) => typeof s === 'string' && s !== '')
+        .join('\n');
 }
 /** Поля, у которых бывает contextInfo (упоминания, цитаты). */
 const CONTEXT_HOSTS = [

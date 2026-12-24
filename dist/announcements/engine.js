@@ -81,7 +81,7 @@ export class AnnouncementEngine {
     }
     /** Создать и (для разового) сразу отправить. Возвращает id и результат отправки. */
     async createAndMaybeSend(input) {
-        const id = this.deps.repos.announcements.create(input);
+        const id = this.deps.repos.announcements.create(input, Math.floor(this.now().getTime() / 1000));
         if (input.schedule)
             return { id, result: null }; // регулярное — отправит планировщик
         if (!this.isReady())
@@ -141,7 +141,7 @@ export class AnnouncementEngine {
                 const row = this.reload(id); // за время рассылки запись могли отправить, остановить или удалить
                 if (!row?.schedule || row.status !== 'active')
                     continue;
-                if (!isDue(row.schedule, this.now(), row.lastSentAt))
+                if (!isDue(row.schedule, this.now(), row.lastSentAt ?? row.createdAt))
                     continue;
                 this.deps.logger.info({ id: row.id, schedule: row.schedule }, 'scheduled announcement due');
                 await this.send(row);

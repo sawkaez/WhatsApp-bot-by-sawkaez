@@ -9,7 +9,7 @@ import { FloodLimiter } from './middlewares/floodLimiter.js';
 import { LinkStrikes } from './middlewares/linkStrikes.js';
 import { MuteScheduler } from './middlewares/muteScheduler.js';
 import { BaileysGateway } from './wa/adapter.js';
-import { extractText, isEditEnvelope } from './wa/extract.js';
+import { extractPollText, extractText, isEditEnvelope } from './wa/extract.js';
 import { BaileysIdentity } from './wa/identity.js';
 import { BaileysChatRoles } from './wa/roles.js';
 /** Время жизни «страйка» анти-ссылок: повторная ссылка в течение 10 минут → варн. */
@@ -218,6 +218,12 @@ export class ModerationBot {
         this.deps.messageCache.add(chatJid, messageId, msg.key, msg.message ?? undefined);
         const inbound = toInbound(msg, chatJid, messageId);
         const info = await this.senderInfo(msg, inbound);
+        // Опрос проверяем фильтрами, но командой или вопросом к FAQ он не бывает.
+        const pollText = extractPollText(msg);
+        if (pollText !== '') {
+            await this.moderation.handle({ ...inbound, text: pollText }, info);
+            return;
+        }
         // Команды админов и владельца не модерируются (иначе «!allow example.com» удалялась бы).
         // Остальные проходят фильтры ДО выполнения: «!ping <ссылка>» — такая же ссылка.
         if (this.router.isCommand(inbound.text) && (info.isAdmin || this.router.isOwner(inbound.senderJid))) {
@@ -237,6 +243,8 @@ export class ModerationBot {
         if (!chatJid || !isJidGroup(chatJid) || msg.key.fromMe || !messageId)
             return;
         const inbound = toInbound(msg, chatJid, messageId);
+        if (inbound.text === '')
+            inbound.text = extractPollText(msg);
         if (inbound.text === '')
             return;
         await this.moderation.handle(inbound, await this.senderInfo(msg, inbound));
