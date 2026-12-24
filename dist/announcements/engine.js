@@ -141,7 +141,7 @@ export class AnnouncementEngine {
                 const row = this.reload(id); // за время рассылки запись могли отправить, остановить или удалить
                 if (!row?.schedule || row.status !== 'active')
                     continue;
-                if (!isDue(row.schedule, this.now(), row.lastSentAt ?? row.createdAt))
+                if (!isDue(row.schedule, this.now(), Math.max(row.lastSentAt ?? 0, row.createdAt)))
                     continue;
                 this.deps.logger.info({ id: row.id, schedule: row.schedule }, 'scheduled announcement due');
                 await this.send(row);

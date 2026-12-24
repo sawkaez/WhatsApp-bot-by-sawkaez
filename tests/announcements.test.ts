@@ -202,6 +202,49 @@ describe('AnnouncementEngine: расписания', () => {
     expect(gw.sent).toHaveLength(1);
   });
 
+  it.each([
+    ['уже отправлялось раньше', true],
+    ['ещё ни разу не отправлялось', false],
+  ])('снято с паузы после времени слота (%s) — пропущенное не досылается, завтра уходит', async (_case, sentBefore) => {
+    const sec = (d: Date): number => Math.floor(d.getTime() / 1000);
+    const { id } = await engine.createAndMaybeSend({
+      content: 'x', targetJids: [CHAT1], mentionAll: false, pinMessage: false,
+      schedule: { time: '12:00', days: [] },
+    });
+    if (sentBefore) {
+      now = new Date(2026, 11, 16, 12, 0);
+      await engine.tick();
+    }
+    const before = sentBefore ? 1 : 0;
+    expect(gw.sent).toHaveLength(before);
+
+    repos.announcements.setStatus(id, 'paused');
+    now = new Date(2026, 11, 18, 15, 0); // на паузе прошли слоты 17-го и 18-го
+    await engine.tick();
+    repos.announcements.resume(id, 'active', sec(now));
+    await engine.tick();
+    expect(gw.sent).toHaveLength(before);
+
+    now = new Date(2026, 11, 19, 12, 0);
+    await engine.tick();
+    expect(gw.sent).toHaveLength(before + 1);
+  });
+
+  it('снято с паузы до времени слота — уходит сегодня по расписанию', async () => {
+    const { id } = await engine.createAndMaybeSend({
+      content: 'x', targetJids: [CHAT1], mentionAll: false, pinMessage: false,
+      schedule: { time: '12:00', days: [] },
+    });
+    repos.announcements.setStatus(id, 'paused');
+    now = new Date(2026, 11, 18, 11, 0);
+    repos.announcements.resume(id, 'active', Math.floor(now.getTime() / 1000));
+    await engine.tick();
+    expect(gw.sent).toEqual([]);
+    now = new Date(2026, 11, 18, 12, 0);
+    await engine.tick();
+    expect(gw.sent).toHaveLength(1);
+  });
+
   it('paused не отправляется; resume возобновляет', async () => {
     const { id } = await engine.createAndMaybeSend({
       content: 'x',

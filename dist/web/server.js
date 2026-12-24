@@ -351,7 +351,7 @@ export function buildDashboard(deps) {
             return reply.code(404).send({ error: 'not_found' });
         // Уже отправленное разовое возвращаем в 'sent': 'pending' разослал бы его повторно.
         const status = row.schedule ? 'active' : row.lastSentAt !== null ? 'sent' : 'pending';
-        deps.repos.announcements.setStatus(id, status);
+        deps.repos.announcements.resume(id, status);
         return { ok: true };
     });
     app.post('/api/announcements/:id/delete', async (req) => {
