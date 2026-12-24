@@ -70,6 +70,19 @@ describe('ModerationBot: обход фильтров', () => {
     expect(texts()).not.toContain('Pong');
   });
 
+  it('домен сразу после двоеточия в команде тоже удаляется', async () => {
+    await receive({ conversation: '!ping сайт:evil.top' }, USER, 'colon');
+    expect(deletes()).toMatchObject([{ id: 'colon', participant: USER }]);
+    expect(texts()).not.toContain('Pong');
+  });
+
+  it('разрешённая ссылка с портом в команде не удаляется', async () => {
+    repos.whitelist.add(CHAT, 'good.top');
+    await receive({ conversation: '!ping https://good.top:8080/a' });
+    expect(texts()).toContain('Pong');
+    expect(deletes()).toEqual([]);
+  });
+
   it('обычная команда участника работает', async () => {
     await receive({ conversation: '!ping' });
     expect(texts()).toContain('Pong');
