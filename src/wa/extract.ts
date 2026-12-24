@@ -18,6 +18,10 @@ const WRAPPER_KEYS = [
   'viewOnceMessageV2Extension',
   'documentWithCaptionMessage',
   'groupMentionedMessage',
+  'editedMessage',
+  'associatedChildMessage',
+  'groupStatusMessage',
+  'groupStatusMessageV2',
 ] as const;
 
 export function unwrapMessage(raw: Raw): Record<string, unknown> | null {
@@ -42,6 +46,19 @@ export function unwrapMessage(raw: Raw): Record<string, unknown> | null {
     break;
   }
   return isRecord(msg) ? msg : null;
+}
+
+/** Служебная правка сообщения (protocolMessage с editedMessage), а не новое сообщение. */
+export function isEditEnvelope(raw: Raw): boolean {
+  let msg: unknown = isRecord(raw) ? raw.message : null;
+  for (let guard = 0; guard < 10 && isRecord(msg); guard++) {
+    if (isRecord(msg.protocolMessage)) return isRecord(msg.protocolMessage.editedMessage);
+    const record = msg;
+    const wrapper = WRAPPER_KEYS.find((k) => isRecord(record[k]));
+    if (!wrapper) return false;
+    msg = (record[wrapper] as Record<string, unknown>).message;
+  }
+  return false;
 }
 
 /** Текст сообщения: conversation / extendedText / подписи к медиа. */

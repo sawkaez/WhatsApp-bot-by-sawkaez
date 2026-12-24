@@ -172,37 +172,13 @@ export class ModerationHandler {
     return null;
   }
 
-  /**
-   * Флуд-контроль для командных сообщений (роутер уже отработал команду).
-   * Сюда попадают только сообщения, распознанные как известные команды:
-   * они не модерируются по содержимому, но считаются во флуд-окне.
-   */
-  async handleCommandFlood(msg: InboundMessage): Promise<void> {
-    const d = this.deps;
-    const settings = d.repos.chats.get(msg.chatJid);
-    if (!settings.antispam) return;
-    const key = `${msg.chatJid}|${msg.senderJid}`;
-    const count = d.floodLimiter.record(key, this.now());
-    if (count <= d.config.spamMaxMessages) return;
-    d.floodLimiter.reset(key);
-    const deleted = await this.safeDelete(msg);
-    if (deleted) {
-      d.repos.stats.trackDeleted(msg.chatJid, msg.senderJid, dayStamp(new Date(msg.timestampMs)));
-    }
-    d.logger.info({ chat: msg.chatJid, user: msg.senderJid }, 'command flood detected');
-    await d.warns.applyWarn(
-      msg.chatJid,
-      msg.senderJid,
-      `флуд командами: больше ${d.config.spamMaxMessages} сообщений за ${d.config.spamWindowSeconds} сек`,
-      null,
-    );
-  }
-
   private getMatcher(chatJid: string, entries: BadwordEntry[]): CompiledMatcher {
     const signature = entries.map((e) => `${e.isRegex ? 're' : 'lit'}:${e.pattern}`).join('\n');
     const cached = this.matcherCache.get(chatJid);
     if (cached && cached.signature === signature) return cached.matcher;
-    const matcher = buildWordMatcher(entries);
+    const matcher = buildWordMatcher(entries, (pattern) => {
+      this.deps.logger.warn({ chat: chatJid, pattern }, 'badword regex timed out, treated as no match');
+    });
     for (const e of matcher.errors) {
       this.deps.logger.warn({ chat: chatJid, pattern: e.pattern, error: e.error }, 'bad regex in badwords, skipped');
     }

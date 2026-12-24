@@ -1,5 +1,6 @@
 import { extractReason, resolveTargets } from './args.js';
 import { getMentions, getQuotedParticipant } from '../wa/extract.js';
+import { parseWhitelistDomain } from '../filters/linkFilter.js';
 import { mentionTag, parsePositiveInt } from '../utils.js';
 function targetsOf(ctx) {
     return resolveTargets(ctx.parsed.args, getMentions(ctx.raw), getQuotedParticipant(ctx.raw));
@@ -267,13 +268,13 @@ export const allowCommand = {
     adminOnly: true,
     needsBotAdmin: false,
     async run(ctx, deps) {
-        const domain = ctx.parsed.args[0];
+        const domain = parseWhitelistDomain(ctx.parsed.args[0] ?? '');
         if (!domain)
             return `ℹ️ Формат: ${deps.config.prefix}allow <домен>, например: ${deps.config.prefix}allow github.com`;
         const added = deps.repos.whitelist.add(ctx.chatJid, domain);
         return added
-            ? `✅ Домен ${domain.toLowerCase()} (и его поддомены) разрешён.`
-            : `ℹ️ Домен ${domain.toLowerCase()} уже в белом списке.`;
+            ? `✅ Домен ${domain} (и его поддомены) разрешён.`
+            : `ℹ️ Домен ${domain} уже в белом списке.`;
     },
 };
 export const disallowCommand = {

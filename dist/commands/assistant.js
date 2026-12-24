@@ -36,6 +36,8 @@ export const announceallCommand = {
     description: 'объявление во все группы бота',
     groupOnly: true,
     adminOnly: true,
+    // Админ одной группы не должен писать от имени бота в чужие.
+    ownerOnly: true,
     needsBotAdmin: false,
     run: (ctx, deps) => runAnnounce(ctx, deps, 'all', false),
 };
@@ -47,6 +49,8 @@ export const tagallCommand = {
     needsBotAdmin: false,
     async run(ctx, deps) {
         const text = ctx.parsed.raw || '🔔 Внимание всем!';
+        if (text.length > 2000)
+            return 'ℹ️ Слишком длинный текст (максимум 2000 символов).';
         // Упоминания передаются массивом без «@» в тексте — участники получат
         // уведомление, но сообщение остаётся чистым.
         const { id, result } = await deps.announcements.createAndMaybeSend({
@@ -144,6 +148,8 @@ export const botCommand = {
                 return `✅ ${labels[intent.feature]} ${intent.value ? 'включено' : 'выключено'}.`;
             }
             case 'addword': {
+                if (intent.word.length > 100)
+                    return 'ℹ️ Слишком длинный паттерн (максимум 100 символов).';
                 const added = deps.repos.badwords.add(ctx.chatJid, intent.word, false);
                 return added ? `✅ Стоп-слово «${intent.word}» добавлено.` : `ℹ️ «${intent.word}» уже в списке.`;
             }

@@ -60,10 +60,9 @@ export class MuteScheduler {
     for (const mute of this.deps.mutes.listExpired(now)) {
       try {
         await this.deps.gateway.setAnnouncement(mute.chatJid, false);
-        await this.deps.sendText?.(mute.chatJid, '🔊 Время вышло — чат снова открыт для всех.');
+        this.deps.mutes.clear(mute.chatJid);
         this.deps.logger.info({ chat: mute.chatJid }, 'mute expired, chat reopened');
         this.deps.adminLog?.add(mute.chatJid, '', 'unmute', 'по таймеру');
-        this.deps.mutes.clear(mute.chatJid);
       } catch (err) {
         // Постоянный отказ (бот кикнут / нет прав) — очищаем, чтобы не долбить вечно.
         // Транзиентная ошибка (сеть, БД, таймаут) — запись ОСТАВЛЯЕМ, снимем на следующем тике.
@@ -73,6 +72,13 @@ export class MuteScheduler {
         } else {
           this.deps.logger.warn({ err, chat: mute.chatJid }, 'transient unmute failure — will retry next tick');
         }
+        continue;
+      }
+      // Чат уже открыт: сбой уведомления не повод открывать его повторно.
+      try {
+        await this.deps.sendText?.(mute.chatJid, '🔊 Время вышло — чат снова открыт для всех.');
+      } catch (err) {
+        this.deps.logger.warn({ err, chat: mute.chatJid }, 'failed to send unmute notice');
       }
     }
   }
@@ -90,7 +96,9 @@ export class MuteScheduler {
         : typeof e?.output?.statusCode === 'number'
           ? e.output.statusCode
           : undefined;
-    if (code !== undefined && [401, 403, 404, 428].includes(code)) return true;
+    // 428 (connectionClosed) сюда НЕ входит: это обрыв связи, а не отказ. Иначе мьют,
+    // истёкший пока бот офлайн, терялся бы и чат оставался закрытым навсегда.
+    if (code !== undefined && [401, 403, 404].includes(code)) return true;
     const msg = e?.message ?? String(err);
     return /forbidden|not-authorized|401|403|404|item-not-found|not found/i.test(msg);
   }

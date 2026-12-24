@@ -32,7 +32,7 @@ export class WarnService {
 
   /**
    * Выдать варн. adminJid — кто выдал (null = автоматика бота).
-   * Никогда не бросает: ошибки WhatsApp логируются и отражаются в результате.
+   * Ошибки WhatsApp не бросает: они логируются и отражаются в результате.
    * Гонки сериализуются по (chat, user): несколько одновременных варнов
    * одному нарушителю выполняются строго по очереди.
    */
@@ -40,13 +40,16 @@ export class WarnService {
     const key = `${chatJid}|${targetJid}`;
     const prev = this.locks.get(key) ?? Promise.resolve();
     const next = prev.then(() => this.applyWarnLocked(chatJid, targetJid, reason, adminJid));
-    // Цепочка не должна останавливаться из-за исключения и не должна течь по памяти.
-    this.locks.set(
-      key,
-      next.finally(() => {
-        if (this.locks.get(key) === next) this.locks.delete(key);
-      }),
+    // В цепочке храним «хвост», который никогда не реджектится: сбой одного варна
+    // (например, ошибка БД) не блокирует следующие и не роняет процесс.
+    const tail: Promise<void> = next.then(
+      () => undefined,
+      () => undefined,
     );
+    this.locks.set(key, tail);
+    void tail.then(() => {
+      if (this.locks.get(key) === tail) this.locks.delete(key);
+    });
     return next;
   }
 

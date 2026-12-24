@@ -40,13 +40,13 @@ export interface AnnouncementInput {
 }
 
 function toRow(r: RawRow): AnnouncementRow {
-  let targetJids: 'all' | string[] = 'all';
+  let targetJids: 'all' | string[] = r.target_jids === 'all' ? 'all' : [];
   if (r.target_jids !== 'all') {
     try {
       const parsed: unknown = JSON.parse(r.target_jids);
       if (Array.isArray(parsed)) targetJids = parsed.filter((j): j is string => typeof j === 'string');
     } catch {
-      /* повреждённая запись трактуется как 'all' — безопаснее, чем падение */
+      /* повреждённая запись не уходит никому: разослать её всем группам было бы хуже */
     }
   }
   let schedule: Schedule | null = null;

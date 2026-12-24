@@ -1,11 +1,14 @@
+import { createHash } from 'node:crypto';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest } from 'fastify';
 import QRCode from 'qrcode';
 import type { Logger } from 'pino';
 import type { AppConfig } from '../config.js';
 import type { Repos } from '../db/index.js';
 import type { EventBus } from '../db/events.js';
+import { parseWhitelistDomain } from '../filters/linkFilter.js';
 import type { GroupGateway } from '../ports.js';
 import type { BotStatus } from '../wa/status.js';
+import { buildWordMatcher } from '../filters/wordMatcher.js';
 import { SessionManager } from './auth.js';
 import { DASHBOARD_HTML } from './page.js';
 import { parseSchedule, nextRunAfter } from '../announcements/schedule.js';
@@ -36,17 +39,49 @@ function unauthorized(reply: FastifyReply): void {
   void reply.code(401).send({ error: 'unauthorized' });
 }
 
+const MIN_PASSWORD_LENGTH = 8;
+
+/** JID группы: «12036304@g.us» или старый формат «7900-1600000000@g.us». */
+const GROUP_JID_RE = /^[0-9-]{1,64}@g\.us$/;
+
+/** Скрипт страницы разрешаем по хешу: внедрённый через XSS код браузер не выполнит. */
+const SCRIPT_HASH = createHash('sha256')
+  .update(/<script>([\s\S]*?)<\/script>/.exec(DASHBOARD_HTML)?.[1] ?? '')
+  .digest('base64');
+
+const SECURITY_HEADERS = {
+  'Content-Security-Policy': [
+    "default-src 'none'",
+    `script-src 'sha256-${SCRIPT_HASH}'`,
+    "style-src 'unsafe-inline'",
+    'img-src data:',
+    "connect-src 'self'",
+    "base-uri 'none'",
+    "form-action 'none'",
+    "frame-ancestors 'none'",
+  ].join('; '),
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Cache-Control': 'no-store',
+};
+
 /** Собирает Fastify-приложение панели. Чистая фабрика — в тестах через app.inject. */
 export function buildDashboard(deps: DashboardDeps): FastifyInstance {
   // forceCloseConnections: иначе app.close() при остановке бота будет ждать
   // вечно, пока открыт SSE-стрим живого лога в чьём-то браузере.
-  const app = Fastify({ logger: false, forceCloseConnections: true });
+  const app = Fastify({ logger: false, forceCloseConnections: true, bodyLimit: 64 * 1024 });
 
   const password = deps.config.dashboardPassword;
   if (password === '' || password === 'admin') {
     // Fail-closed: панель с дефолтным/пустым паролем не стартует вообще.
     throw new Error(
       'DASHBOARD_PASSWORD не задан или равен дефолтному "admin". Задайте надёжный пароль в .env — панель без него не стартует.',
+    );
+  }
+  if (password.length < MIN_PASSWORD_LENGTH) {
+    throw new Error(
+      `DASHBOARD_PASSWORD слишком короткий: нужно минимум ${MIN_PASSWORD_LENGTH} символов. Панель не стартует.`,
     );
   }
   const sessions = new SessionManager(password);
@@ -65,6 +100,24 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
     sseClients.clear();
   });
 
+  // Текст внутренних ошибок наружу не отдаём — он остаётся в логах.
+  app.setErrorHandler((err: { statusCode?: number }, req, reply) => {
+    const status = err.statusCode ?? 500;
+    if (status >= 400 && status < 500) return reply.code(status).send({ error: 'bad_request' });
+    deps.logger.error({ err, method: req.method, url: req.url }, 'dashboard request failed');
+    return reply.code(500).send({ error: 'internal_error' });
+  });
+
+  app.addHook('onRequest', async (req, reply) => {
+    void reply.headers(SECURITY_HEADERS);
+    // CSRF: SameSite=Strict не спасает от страниц на соседнем порту или поддомене
+    // («same-site»), поэтому изменяющие запросы принимаем только со своей страницы.
+    const site = req.headers['sec-fetch-site'];
+    if (req.method !== 'GET' && req.method !== 'HEAD' && site !== undefined && site !== 'same-origin' && site !== 'none') {
+      return reply.code(403).send({ error: 'cross_origin' });
+    }
+  });
+
   // Всё под /api закрыто, кроме логина; сама страница открыта (JS покажет форму входа).
   // ВАЖНО: проверяем ДЕКОДИРОВАННЫЙ путь — find-my-way декодирует URI до матчинга,
   // поэтому сырой req.url вида /%61pi/groups обошёл бы проверку префикса (auth bypass).
@@ -78,6 +131,11 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
     }
     if (!path.startsWith('/api/') || path === '/api/login') return;
     if (!sessions.verifyCookieHeader(req.headers.cookie)) unauthorized(reply);
+  });
+
+  app.addHook('preHandler', async (req, reply) => {
+    const { jid } = (req.params ?? {}) as { jid?: string };
+    if (jid !== undefined && !GROUP_JID_RE.test(jid)) return reply.code(400).send({ error: 'bad_jid' });
   });
 
   /* ---------- Аутентификация ---------- */
@@ -95,13 +153,14 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
     sessions.noteLoginSuccess(ip);
     return reply
       .code(200)
-      .header('Set-Cookie', sessions.cookieHeader())
+      .header('Set-Cookie', sessions.cookieHeader(req.headers['x-forwarded-proto'] === 'https'))
       .send({ ok: true });
   });
 
-  app.post('/api/logout', async (_req, reply) =>
-    reply.code(200).header('Set-Cookie', sessions.clearCookieHeader()).send({ ok: true }),
-  );
+  app.post('/api/logout', async (req, reply) => {
+    sessions.revokeCookieHeader(req.headers.cookie);
+    return reply.code(200).header('Set-Cookie', sessions.clearCookieHeader()).send({ ok: true });
+  });
 
   app.get('/api/me', async () => ({ ok: true }));
 
@@ -170,6 +229,9 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
     const b = body<{ pattern: string; isRegex?: boolean }>(req);
     const pattern = typeof b.pattern === 'string' ? b.pattern.trim() : '';
     if (pattern === '' || pattern.length > 100) return reply.code(400).send({ error: 'bad_pattern' });
+    if (b.isRegex === true && buildWordMatcher([{ pattern, isRegex: true }]).errors.length > 0) {
+      return reply.code(400).send({ error: 'bad_regex' });
+    }
     const added = deps.repos.badwords.add(jid, pattern, b.isRegex === true);
     return { ok: true, added };
   });
@@ -191,10 +253,9 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
   app.post('/api/groups/:jid/whitelist/add', async (req, reply) => {
     const { jid } = req.params as { jid: string };
     const { domain } = body<{ domain: string }>(req);
-    if (typeof domain !== 'string' || domain.trim() === '') {
-      return reply.code(400).send({ error: 'bad_domain' });
-    }
-    const added = deps.repos.whitelist.add(jid, domain);
+    const parsed = typeof domain === 'string' ? parseWhitelistDomain(domain) : null;
+    if (parsed === null) return reply.code(400).send({ error: 'bad_domain' });
+    const added = deps.repos.whitelist.add(jid, parsed);
     return { ok: true, added };
   });
 
@@ -241,7 +302,7 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
 
   app.get('/api/logs/latest', async (req) => {
     const q = req.query as { limit?: string };
-    const limit = Math.min(Math.max(Number(q.limit) || 100, 1), 500);
+    const limit = Math.min(Math.max(Math.trunc(Number(q.limit)) || 100, 1), 500);
     return deps.repos.adminLog.latest(limit);
   });
 
@@ -299,18 +360,26 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
     }>(req);
     const content = typeof b.content === 'string' ? b.content.trim() : '';
     if (content === '' || content.length > 2000) return reply.code(400).send({ error: 'bad_content' });
-    if (b.targets !== 'all' && (!Array.isArray(b.targets) || b.targets.length === 0)) {
+    const { targets } = b;
+    if (
+      targets !== 'all' &&
+      (!Array.isArray(targets) ||
+        targets.length === 0 ||
+        !targets.every((t) => typeof t === 'string' && GROUP_JID_RE.test(t)))
+    ) {
       return reply.code(400).send({ error: 'bad_targets' });
     }
+    const title = typeof b.title === 'string' ? b.title.trim() : '';
+    if (title.length > 200) return reply.code(400).send({ error: 'bad_title' });
     let schedule = null;
     if (typeof b.scheduleInput === 'string' && b.scheduleInput.trim() !== '') {
       schedule = parseSchedule(b.scheduleInput);
       if (!schedule) return reply.code(400).send({ error: 'bad_schedule' });
     }
     const { id, result } = await deps.engine.createAndMaybeSend({
-      title: typeof b.title === 'string' ? b.title.trim() : '',
+      title,
       content,
-      targetJids: b.targets === 'all' ? 'all' : (b.targets as string[]),
+      targetJids: targets,
       mentionAll: b.mentionAll === true,
       pinMessage: b.pin === true,
       schedule,
@@ -339,7 +408,9 @@ export function buildDashboard(deps: DashboardDeps): FastifyInstance {
     const id = Number((req.params as { id: string }).id);
     const row = deps.repos.announcements.get(id);
     if (!row) return reply.code(404).send({ error: 'not_found' });
-    deps.repos.announcements.setStatus(id, row.schedule ? 'active' : 'pending');
+    // Уже отправленное разовое возвращаем в 'sent': 'pending' разослал бы его повторно.
+    const status = row.schedule ? 'active' : row.lastSentAt !== null ? 'sent' : 'pending';
+    deps.repos.announcements.setStatus(id, status);
     return { ok: true };
   });
 

@@ -1,6 +1,7 @@
 import { config } from './config.js';
 import { createDb, createRepos } from './db/index.js';
 import { EventBus } from './db/events.js';
+import { restrictFileAccess } from './fsPerms.js';
 import { logger } from './logger.js';
 import { BotStatus } from './wa/status.js';
 import { startDashboard } from './web/server.js';
@@ -9,6 +10,7 @@ import { startDashboard } from './web/server.js';
  * той же SQLite-базы, кнопки кика и переподключения недоступны (бот офлайн).
  */
 async function main() {
+    restrictFileAccess(config.authDir, config.dbPath);
     const db = createDb(config.dbPath);
     const bus = new EventBus();
     const repos = createRepos(db, bus);

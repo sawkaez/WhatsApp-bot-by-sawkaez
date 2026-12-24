@@ -9,7 +9,7 @@ import { FloodLimiter } from './middlewares/floodLimiter.js';
 import { LinkStrikes } from './middlewares/linkStrikes.js';
 import { MuteScheduler } from './middlewares/muteScheduler.js';
 import { BaileysGateway } from './wa/adapter.js';
-import { extractText } from './wa/extract.js';
+import { extractText, isEditEnvelope } from './wa/extract.js';
 import { BaileysIdentity } from './wa/identity.js';
 import { BaileysChatRoles } from './wa/roles.js';
 /** Время жизни «страйка» анти-ссылок: повторная ссылка в течение 10 минут → варн. */
@@ -34,6 +34,7 @@ export class ModerationBot {
     router;
     greetings;
     faq;
+    online = false;
     constructor(deps) {
         this.deps = deps;
         const { sock, repos, config, logger, metadataCache } = deps;
@@ -76,7 +77,12 @@ export class ModerationBot {
         });
         // faq и announcements создаются ДО роутера — он требует их в deps.
         this.faq = new FaqHandler({ repos, gateway: this.gateway, config, logger });
-        this.announcements = new AnnouncementEngine({ repos, gateway: this.gateway, logger });
+        this.announcements = new AnnouncementEngine({
+            repos,
+            gateway: this.gateway,
+            logger,
+            isReady: () => this.online,
+        });
         this.router = new CommandRouter({
             repos,
             gateway: this.gateway,
@@ -106,6 +112,25 @@ export class ModerationBot {
                 this.handleMessage(msg).catch((err) => {
                     logger.error({ err, messageId: msg.key.id }, 'message handling failed');
                 });
+            }
+        });
+        // Правки приходят отдельным событием с ключом исходного сообщения. Без проверки
+        // фильтры обходились бы так: отправить безобидный текст и вписать ссылку правкой.
+        sock.ev.on('messages.update', (updates) => {
+            for (const { key, update } of updates) {
+                if (!update.message?.editedMessage)
+                    continue;
+                this.handleEdit({ ...update, key }).catch((err) => {
+                    logger.error({ err, messageId: key.id }, 'edit handling failed');
+                });
+            }
+        });
+        sock.ev.on('connection.update', ({ connection }) => {
+            if (connection === undefined)
+                return;
+            this.online = connection === 'open';
+            if (this.online) {
+                this.announcements.tick().catch((err) => logger.error({ err }, 'announcement tick failed'));
             }
         });
         sock.ev.on('group-participants.update', ({ id, participants, action }) => {
@@ -180,49 +205,65 @@ export class ModerationBot {
         const messageId = msg.key.id;
         if (!messageId)
             return;
+        // Нерасшифрованная заглушка: само сообщение придёт позже с ТЕМ ЖЕ id, и отметка
+        // «уже видели» пропустила бы его мимо модерации. Системные события тоже без текста.
+        if (!msg.message)
+            return;
+        if (isEditEnvelope(msg))
+            return; // см. messages.update
         // Ретрансляции WhatsApp могут доставить то же сообщение повторно —
         // модерировать дважды нельзя (двойные варны).
         if (this.deps.messageCache.seen(chatJid, messageId))
             return;
         this.deps.messageCache.add(chatJid, messageId, msg.key, msg.message ?? undefined);
-        // В группах отправитель — participant; на всякий случай запасной вариант.
-        const senderJid = msg.key.participant ?? chatJid;
-        const timestampMs = messageTimestampMs(msg);
-        const inbound = {
-            chatJid,
-            senderJid,
-            messageId: msg.key.id ?? '',
-            fromMe: false,
-            text: extractText(msg),
-            timestampMs,
-            rawKey: msg.key,
-        };
-        // Сначала команды. Но известная команда не должна обходить анти-спам:
-        // серия «!ping !ping !ping…» — такой же флуд. Поэтому командные сообщения
-        // тоже проходят через лимитер до диспетчеризации.
-        const wasCommand = await this.router.dispatch(inbound, true, msg);
-        const [isAdmin, botIsAdmin] = await Promise.all([
-            this.roles.isGroupAdmin(chatJid, senderJid),
-            this.roles.isBotAdmin(chatJid),
-        ]);
-        if (wasCommand) {
-            if (isAdmin)
-                return; // админам флудить командами можно
-            await this.moderation.handleCommandFlood(inbound);
+        const inbound = toInbound(msg, chatJid, messageId);
+        const info = await this.senderInfo(msg, inbound);
+        // Команды админов и владельца не модерируются (иначе «!allow example.com» удалялась бы).
+        // Остальные проходят фильтры ДО выполнения: «!ping <ссылка>» — такая же ссылка.
+        if (this.router.isCommand(inbound.text) && (info.isAdmin || this.router.isOwner(inbound.senderJid))) {
+            await this.router.dispatch(inbound, true, msg);
             return;
         }
-        const info = {
-            isSelf: this.identity.isSelf(senderJid) || this.identity.isSelf(msg.key.participantAlt),
+        if (await this.moderation.handle(inbound, info))
+            return;
+        if (await this.router.dispatch(inbound, true, msg))
+            return;
+        await this.faq.maybeAnswer(inbound);
+    }
+    /** Отредактированное сообщение: только фильтры, без команд и FAQ. */
+    async handleEdit(msg) {
+        const chatJid = msg.key.remoteJid;
+        const messageId = msg.key.id;
+        if (!chatJid || !isJidGroup(chatJid) || msg.key.fromMe || !messageId)
+            return;
+        const inbound = toInbound(msg, chatJid, messageId);
+        if (inbound.text === '')
+            return;
+        await this.moderation.handle(inbound, await this.senderInfo(msg, inbound));
+    }
+    async senderInfo(msg, inbound) {
+        const [isAdmin, botIsAdmin] = await Promise.all([
+            this.roles.isGroupAdmin(inbound.chatJid, inbound.senderJid),
+            this.roles.isBotAdmin(inbound.chatJid),
+        ]);
+        return {
+            isSelf: this.identity.isSelf(inbound.senderJid) || this.identity.isSelf(msg.key.participantAlt),
             isAdmin,
             botIsAdmin,
         };
-        const handled = await this.moderation.handle(inbound, info);
-        // FAQ-автоответ — только если сообщение не наказано модерацией
-        // (иначе бот отвечал бы на удалённый спам).
-        if (!handled) {
-            await this.faq.maybeAnswer(inbound);
-        }
     }
+}
+function toInbound(msg, chatJid, messageId) {
+    return {
+        chatJid,
+        // В группах отправитель — participant; на всякий случай запасной вариант.
+        senderJid: msg.key.participant ?? chatJid,
+        messageId,
+        fromMe: false,
+        text: extractText(msg),
+        timestampMs: messageTimestampMs(msg),
+        rawKey: msg.key,
+    };
 }
 /** messageTimestamp — секунды (number или int64-объект); приводим к миллисекундам. */
 function messageTimestampMs(msg) {

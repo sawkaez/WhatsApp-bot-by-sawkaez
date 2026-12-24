@@ -1,5 +1,5 @@
 function toRow(r) {
-    let targetJids = 'all';
+    let targetJids = r.target_jids === 'all' ? 'all' : [];
     if (r.target_jids !== 'all') {
         try {
             const parsed = JSON.parse(r.target_jids);
@@ -7,7 +7,7 @@ function toRow(r) {
                 targetJids = parsed.filter((j) => typeof j === 'string');
         }
         catch {
-            /* повреждённая запись трактуется как 'all' — безопаснее, чем падение */
+            /* повреждённая запись не уходит никому: разослать её всем группам было бы хуже */
         }
     }
     let schedule = null;

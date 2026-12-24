@@ -6,8 +6,17 @@ import { isDue } from './schedule.js';
 export class AnnouncementEngine {
     deps;
     timer = null;
+    ticking = false;
+    /** Объявления, отправка которых идёт прямо сейчас: планировщик их не трогает. */
+    inFlight = new Set();
     constructor(deps) {
         this.deps = deps;
+    }
+    now() {
+        return this.deps.now ? this.deps.now() : new Date();
+    }
+    isReady() {
+        return this.deps.isReady?.() ?? true;
     }
     /** Целевые группы объявления: 'all' → все известные. */
     resolveTargets(row) {
@@ -34,6 +43,15 @@ export class AnnouncementEngine {
     }
     /** Отправить объявление по всем целевым группам. Не бросает: ошибки собираются в результат. */
     async send(row) {
+        this.inFlight.add(row.id);
+        try {
+            return await this.sendToTargets(row);
+        }
+        finally {
+            this.inFlight.delete(row.id);
+        }
+    }
+    async sendToTargets(row) {
         const targets = this.resolveTargets(row);
         const result = { sent: 0, failed: [] };
         for (const chatJid of targets) {
@@ -58,7 +76,7 @@ export class AnnouncementEngine {
                 result.failed.push({ chatJid, error: msg });
             }
         }
-        this.deps.repos.announcements.markSent(row.id, Math.floor(Date.now() / 1000));
+        this.deps.repos.announcements.markSent(row.id, Math.floor(this.now().getTime() / 1000));
         return result;
     }
     /** Создать и (для разового) сразу отправить. Возвращает id и результат отправки. */
@@ -66,6 +84,8 @@ export class AnnouncementEngine {
         const id = this.deps.repos.announcements.create(input);
         if (input.schedule)
             return { id, result: null }; // регулярное — отправит планировщик
+        if (!this.isReady())
+            return { id, result: null }; // останется pending — уйдёт после подключения
         const row = this.deps.repos.announcements.get(id);
         if (!row)
             return { id, result: null };
@@ -81,18 +101,20 @@ export class AnnouncementEngine {
             void this.tick().catch((err) => this.deps.logger.error({ err }, 'announcement tick failed'));
         }, intervalMs);
         this.timer.unref?.();
-        // Разовые объявления, созданные пока бот был офлайн (например, из
-        // standalone-панели), отправляем при старте.
-        void this.flushPending().catch((err) => this.deps.logger.error({ err }, 'flushPending failed'));
-        void this.tick().catch(() => undefined);
+        void this.tick().catch((err) => this.deps.logger.error({ err }, 'announcement tick failed'));
     }
-    /** Отправить все разовые объявления со статусом 'pending' (никогда не отправлявшиеся). */
+    /** Отправить разовые объявления со статусом 'pending' (созданные, пока бот был офлайн). */
     async flushPending() {
         for (const row of this.deps.repos.announcements.list()) {
-            if (row.status === 'pending' && row.schedule === null) {
-                this.deps.logger.info({ id: row.id }, 'sending pending announcement');
-                await this.send(row);
-            }
+            if (row.status !== 'pending' || row.schedule !== null)
+                continue;
+            if (!this.isReady())
+                return;
+            const fresh = this.reload(row.id);
+            if (fresh?.status !== 'pending')
+                continue;
+            this.deps.logger.info({ id: row.id }, 'sending pending announcement');
+            await this.send(fresh);
         }
     }
     stop() {
@@ -101,16 +123,32 @@ export class AnnouncementEngine {
             this.timer = null;
         }
     }
-    /** Проверить и отправить все «созревшие» регулярные объявления. */
+    /** Актуальная запись; null, если её удалили или она уже отправляется. */
+    reload(id) {
+        return this.inFlight.has(id) ? null : this.deps.repos.announcements.get(id);
+    }
+    /** Отправить отложенные разовые и «созревшие» регулярные объявления. */
     async tick() {
-        const now = this.deps.now ? this.deps.now() : new Date();
-        for (const row of this.deps.repos.announcements.listScheduled()) {
-            if (!row.schedule)
-                continue;
-            if (isDue(row.schedule, now, row.lastSentAt)) {
+        // Рассылка по многим группам может идти дольше интервала — не запускаем вторую поверх.
+        if (this.ticking || !this.isReady())
+            return;
+        this.ticking = true;
+        try {
+            await this.flushPending();
+            for (const { id } of this.deps.repos.announcements.listScheduled()) {
+                if (!this.isReady())
+                    return;
+                const row = this.reload(id); // за время рассылки запись могли отправить, остановить или удалить
+                if (!row?.schedule || row.status !== 'active')
+                    continue;
+                if (!isDue(row.schedule, this.now(), row.lastSentAt))
+                    continue;
                 this.deps.logger.info({ id: row.id, schedule: row.schedule }, 'scheduled announcement due');
                 await this.send(row);
             }
+        }
+        finally {
+            this.ticking = false;
         }
     }
 }

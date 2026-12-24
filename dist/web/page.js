@@ -182,7 +182,7 @@ function api(method, url, body) {
     headers: body ? { "Content-Type": "application/json" } : {},
     body: body ? JSON.stringify(body) : undefined,
   }).then(function (res) {
-    if (res.status === 401) { showLogin(); throw new Error("unauthorized"); }
+    if (res.status === 401 && url !== "/api/login") { showLogin(); throw new Error("unauthorized"); }
     if (!res.ok) {
       return res.json().then(function (d) { throw new Error(d.error || ("HTTP " + res.status)); },
         function () { throw new Error("HTTP " + res.status); });
@@ -200,6 +200,8 @@ function hideLogin() { $("#loginOverlay").hidden = true; }
 function doLogin() {
   var pw = $("#pw").value;
   post("/api/login", { password: pw }).then(function () {
+    // Сессия истекла при открытой странице: живой лог сам не переподключится.
+    if (initialized) { location.reload(); return; }
     hideLogin();
     init();
   }).catch(function (e) {
@@ -405,6 +407,9 @@ function loadGroupDetail(jid, container) {
 function refreshGroups() {
   get("/api/groups").then(function (groups) {
     var root = $("#groups");
+    refreshAnnTargets(groups);
+    // Перерисовка закрыла бы раскрытую группу и стёрла набранный в ней текст.
+    if (root.querySelector("details[open]")) return;
     if (!groups.length) {
       root.innerHTML = '<div class="muted">Пока нет известных групп. Добавьте бота в группу и выдайте ему администратора.</div>';
       return;
@@ -452,7 +457,6 @@ function refreshGroups() {
         if (d.open) loadGroupDetail(d.getAttribute("data-jid"), d.querySelector(".detail"));
       });
     });
-    refreshAnnTargets(groups);
   }).catch(function () {});
 }
 
@@ -461,11 +465,15 @@ var ANN_STATUS = { pending: "ожидает", sent: "отправлено", acti
 
 function refreshAnnTargets(groups) {
   var sel = $("#annTarget");
+  var chosen = sel.options.length ? sel.value : "all";
   var opts = '<option value="all">📢 Все группы</option>';
   for (var i = 0; i < groups.length; i++) {
     opts += '<option value="' + esc(groups[i].jid) + '">' + esc(groups[i].subject || groups[i].jid) + "</option>";
   }
   sel.innerHTML = opts;
+  // Без этого автообновление молча сбрасывало выбор на «Все группы». Если выбранная
+  // группа исчезла, значение станет пустым и сервер отклонит отправку.
+  sel.value = chosen;
 }
 
 function refreshAnnouncements() {

@@ -1,3 +1,5 @@
+const FAILURE_BACKOFF_MS = 30_000;
+
 /**
  * Разделяемый TTL-кэш метаданных групп (groupMetadata).
  *
@@ -9,6 +11,7 @@
  */
 export class GroupMetadataCache {
   private readonly map = new Map<string, { at: number; meta: unknown }>();
+  private readonly failures = new Map<string, number>();
 
   constructor(
     private readonly ttlMs = 5 * 60_000,
@@ -32,13 +35,29 @@ export class GroupMetadataCache {
     return this.now() - e.at < this.maxStaleMs ? e.meta : undefined;
   }
 
+  /** Запрос метаданных не удался: какое-то время не повторяем, чтобы не долбить API. */
+  noteFailure(jid: string): void {
+    this.failures.set(jid, this.now());
+  }
+
+  recentlyFailed(jid: string): boolean {
+    const at = this.failures.get(jid);
+    return at !== undefined && this.now() - at < FAILURE_BACKOFF_MS;
+  }
+
   set(jid: string, meta: unknown): void {
+    this.failures.delete(jid);
     this.map.set(jid, { at: this.now(), meta });
   }
 
   invalidate(jid?: string): void {
-    if (jid === undefined) this.map.clear();
-    else this.map.delete(jid);
+    if (jid === undefined) {
+      this.map.clear();
+      this.failures.clear();
+    } else {
+      this.map.delete(jid);
+      this.failures.delete(jid);
+    }
   }
 
   get size(): number {
