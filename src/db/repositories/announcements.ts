@@ -40,13 +40,13 @@ export interface AnnouncementInput {
 }
 
 function toRow(r: RawRow): AnnouncementRow {
-  let targetJids: 'all' | string[] = 'all';
+  let targetJids: 'all' | string[] = r.target_jids === 'all' ? 'all' : [];
   if (r.target_jids !== 'all') {
     try {
       const parsed: unknown = JSON.parse(r.target_jids);
       if (Array.isArray(parsed)) targetJids = parsed.filter((j): j is string => typeof j === 'string');
     } catch {
-      /* повреждённая запись трактуется как 'all' — безопаснее, чем падение */
+      /* повреждённая запись не уходит никому: разослать её всем группам было бы хуже */
     }
   }
   let schedule: Schedule | null = null;
@@ -74,12 +74,12 @@ function toRow(r: RawRow): AnnouncementRow {
 export class AnnouncementsRepo {
   constructor(private readonly db: DB) {}
 
-  create(input: AnnouncementInput): number {
+  create(input: AnnouncementInput, createdAtSec = Math.floor(Date.now() / 1000)): number {
     const status: AnnouncementStatus = input.schedule ? 'active' : 'pending';
     const res = this.db
       .prepare(
-        `INSERT INTO announcements (title, content, target_jids, mention_all, pin_message, schedule, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO announcements (title, content, target_jids, mention_all, pin_message, schedule, status, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         input.title ?? '',
@@ -89,6 +89,7 @@ export class AnnouncementsRepo {
         input.pinMessage ? 1 : 0,
         input.schedule ? JSON.stringify(input.schedule) : null,
         status,
+        createdAtSec,
       );
     return Number(res.lastInsertRowid);
   }

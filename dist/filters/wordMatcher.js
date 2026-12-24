@@ -7,6 +7,7 @@
  * Перед матчингом текст нормализуется: вырезаются символы нулевой ширины,
  * которыми разбивают слова для обхода фильтра. Модуль чистый.
  */
+import vm from 'node:vm';
 const REGEX_SPECIALS = /[.*+?^${}()|[\]\\]/g;
 /**
  * Символы нулевой ширины, которыми обходят фильтры слов:
@@ -26,7 +27,25 @@ export function escapeRegex(s) {
 export function stripInvisible(text) {
     return text.replace(ZERO_WIDTH_CHARS, '').replace(NO_BREAK_SPACES, ' ');
 }
-export function buildWordMatcher(entries) {
+/** Предел на одну регулярку: «(a+)+$» иначе подвесила бы весь процесс (ReDoS). */
+const REGEX_TIMEOUT_MS = 50;
+const regexSandbox = vm.createContext({ re: null, text: '' });
+const regexScript = new vm.Script('re.test(text)');
+/** re.test с ограничением по времени. null — не уложились в лимит. */
+function testWithTimeout(re, text) {
+    regexSandbox.re = re;
+    regexSandbox.text = text;
+    try {
+        return regexScript.runInContext(regexSandbox, { timeout: REGEX_TIMEOUT_MS });
+    }
+    catch (err) {
+        if (err.code === 'ERR_SCRIPT_EXECUTION_TIMEOUT')
+            return null;
+        throw err;
+    }
+}
+/** @param onTimeout вызывается, если регулярка не уложилась в лимит (считается несработавшей) */
+export function buildWordMatcher(entries, onTimeout) {
     const literals = [];
     const regexes = [];
     const errors = [];
@@ -67,9 +86,11 @@ export function buildWordMatcher(entries) {
                     return m[0];
             }
             for (const r of regexes) {
-                r.re.lastIndex = 0;
-                if (r.re.test(cleaned))
+                const matched = testWithTimeout(r.re, cleaned);
+                if (matched)
                     return r.raw;
+                if (matched === null)
+                    onTimeout?.(r.raw);
             }
             return null;
         },

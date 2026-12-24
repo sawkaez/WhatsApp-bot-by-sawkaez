@@ -6,6 +6,7 @@
  *
  * Модуль чистый: без конфига, без БД, без логов.
  */
+import { stripInvisible } from './wordMatcher.js';
 /**
  * Популярные TLD. Сознательно включены «спамерские» зоны (.click, .top, …).
  * Сознательно ИСКЛЮЧЕНЫ TLD, совпадающие с популярными расширениями файлов
@@ -41,13 +42,15 @@ const EXPLICIT_URL_RE = /(?:https?:\/\/|www\.)[^\s<>"'`»\])}]+/giu;
  * «Голый» домен: метки из букв/цифр, TLD — буквенный или punycode.
  * Lookbehind не даёт сматчить кусок e-mail (user@mail.com) или
  * хвост уже пойманной явной ссылки (www.***example.com***).
+ * Двоеточие перед доменом допустимо: «сайт:evil.com» — тоже ссылка.
  */
-const BARE_DOMAIN_RE = /(?<![\p{L}\p{N}@_./:-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+(?:\p{L}{2,24}|xn--[\p{L}\p{N}-]{2,59})(?::[0-9]{1,5})?(?:[/?#][^\s<>"'`»\])}]*)?/giu;
+const BARE_DOMAIN_RE = /(?<![\p{L}\p{N}@_./-])(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,61}[\p{L}\p{N}])?\.)+(?:\p{L}{2,24}|xn--[\p{L}\p{N}-]{2,59})(?::[0-9]{1,5})?(?:[/?#][^\s<>"'`»\])}]*)?/giu;
 /** Вытащить хост из URL-строки: режем схему, путь, userinfo и порт. */
 export function extractHost(url) {
     let s = url.trim().toLowerCase();
     s = s.replace(/^[a-z][a-z0-9+.-]*:\/\//, ''); // схема
-    const slashAt = s.search(/[/?#]/);
+    // Обратный слэш браузеры трактуют как прямой: у «https://evil.com\@github.com» хост — evil.com.
+    const slashAt = s.search(/[/\\?#]/);
     if (slashAt !== -1)
         s = s.slice(0, slashAt); // путь/query/fragment
     const at = s.lastIndexOf('@');
@@ -65,6 +68,17 @@ export function normalizeDomain(host) {
     while (h.startsWith('www.'))
         h = h.slice(4);
     return h;
+}
+/**
+ * Домен для белого списка из ввода админа: принимает и «github.com», и целую ссылку.
+ * null — если это не домен. Голый TLD («com») тоже отклоняем: он разрешил бы всю зону.
+ */
+export function parseWhitelistDomain(input) {
+    const host = extractHost(input);
+    if (host === null || host.length > 253)
+        return null;
+    const domain = normalizeDomain(host);
+    return /^(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]*[\p{L}\p{N}])?\.)+[\p{L}\p{N}-]+$/u.test(domain) ? domain : null;
 }
 /**
  * Разрешён ли хост белым списком. Поддомены разрешённого домена тоже разрешены:
@@ -97,19 +111,24 @@ export function analyzeLinks(text, whitelist) {
     if (!text)
         return { hasLinks: false, hosts: [], violatingHosts: [] };
     const hosts = new Set();
-    for (const raw of collectMatches(EXPLICIT_URL_RE, text)) {
-        const h = extractHost(raw);
-        if (h)
-            hosts.add(normalizeDomain(h));
-    }
-    for (const raw of collectMatches(BARE_DOMAIN_RE, text)) {
-        const h = extractHost(raw);
-        if (!h)
-            continue;
-        const norm = normalizeDomain(h);
-        const tld = norm.split('.').pop() ?? '';
-        if (COMMON_TLDS.has(tld) || tld.startsWith('xn--'))
-            hosts.add(norm);
+    // Проверяем и исходный текст, и очищенный от невидимых символов и юникод-точек
+    // («evil<ZWSP>.com», «evil。com»): каждый вариант может раскрыть свою ссылку.
+    const cleaned = stripInvisible(text).replace(/[。．｡]/g, '.');
+    for (const variant of new Set([text, cleaned])) {
+        for (const raw of collectMatches(EXPLICIT_URL_RE, variant)) {
+            const h = extractHost(raw);
+            if (h)
+                hosts.add(normalizeDomain(h));
+        }
+        for (const raw of collectMatches(BARE_DOMAIN_RE, variant)) {
+            const h = extractHost(raw);
+            if (!h)
+                continue;
+            const norm = normalizeDomain(h);
+            const tld = norm.split('.').pop() ?? '';
+            if (COMMON_TLDS.has(tld) || tld.startsWith('xn--'))
+                hosts.add(norm);
+        }
     }
     const list = [...hosts];
     const violatingHosts = list.filter((h) => !isHostAllowed(h, whitelist));

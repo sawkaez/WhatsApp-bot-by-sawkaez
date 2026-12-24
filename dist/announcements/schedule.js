@@ -56,7 +56,8 @@ export function parseSchedule(input) {
 }
 /**
  * Должно ли расписание сработать в момент now, если последняя отправка была lastSentAt
- * (unix-сек; null — ни разу). Локальное время сервера.
+ * (unix-сек; null — ни разу). Для ещё не отправлявшихся передавайте время создания: слот,
+ * прошедший до создания, пропускается до следующего дня. Локальное время сервера.
  */
 export function isDue(schedule, now, lastSentAtSec) {
     const [hh, mm] = schedule.time.split(':').map(Number);

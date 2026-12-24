@@ -188,6 +188,20 @@ describe('AnnouncementEngine: расписания', () => {
     expect(gw.sent).toHaveLength(2);
   });
 
+  it('создано после времени слота — первая отправка завтра, а не сразу', async () => {
+    await engine.createAndMaybeSend({
+      content: 'x', targetJids: [CHAT1], mentionAll: false, pinMessage: false,
+      schedule: { time: '09:00', days: [] },
+    });
+    await engine.tick(); // сейчас 10:00
+    now = new Date(2026, 11, 17, 8, 59);
+    await engine.tick();
+    expect(gw.sent).toEqual([]);
+    now = new Date(2026, 11, 17, 9, 0);
+    await engine.tick();
+    expect(gw.sent).toHaveLength(1);
+  });
+
   it('paused не отправляется; resume возобновляет', async () => {
     const { id } = await engine.createAndMaybeSend({
       content: 'x',
@@ -197,7 +211,8 @@ describe('AnnouncementEngine: расписания', () => {
       schedule: { time: '09:00', days: [] },
     });
     repos.announcements.setStatus(id, 'paused');
-    await engine.tick(); // 10:00 > 09:00, но paused
+    now = new Date(2026, 11, 17, 10, 0); // завтра, 10:00 > 09:00, но paused
+    await engine.tick();
     expect(gw.sent).toEqual([]);
     repos.announcements.setStatus(id, 'active');
     await engine.tick();

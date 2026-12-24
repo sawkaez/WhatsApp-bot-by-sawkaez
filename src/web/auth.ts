@@ -1,8 +1,8 @@
 import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 
 /**
- * Сессионная авторизация панели: пароль из .env + подписанная HMAC-кука.
- * Секрет генерируется при старте процесса — сессии не переживают перезапуск
+ * Сессионная авторизация панели: пароль из .env + случайный токен в куке.
+ * Сессии хранятся в памяти: выход отзывает токен сразу, а перезапуск процесса — все
  * (это фича: утёкшая кука недолговечна).
  */
 
@@ -13,7 +13,8 @@ const LOGIN_MAX_ATTEMPTS = 10;
 
 export class SessionManager {
   readonly cookieName = COOKIE_NAME;
-  private readonly secret = randomBytes(32);
+  /** Токен → момент истечения (unix-мс). */
+  private readonly sessions = new Map<string, number>();
   private readonly passwordHash: Buffer;
   private readonly failures = new Map<string, { count: number; resetAt: number }>();
 
@@ -69,48 +70,47 @@ export class SessionManager {
 
   /** Выдать значение сессионной куки. */
   issue(): string {
-    const ts = String(this.now());
-    const sig = this.sign(ts);
-    return `${ts}.${sig}`;
+    const now = this.now();
+    for (const [token, expiresAt] of this.sessions) {
+      if (now >= expiresAt) this.sessions.delete(token);
+    }
+    const token = randomBytes(32).toString('hex');
+    this.sessions.set(token, now + SESSION_TTL_MS);
+    return token;
   }
 
   /** Проверить значение куки. */
   verify(value: string | undefined): boolean {
     if (!value) return false;
-    const dot = value.lastIndexOf('.');
-    if (dot <= 0) return false;
-    const ts = value.slice(0, dot);
-    const sig = value.slice(dot + 1);
-    if (!/^\d+$/.test(ts)) return false;
-    const expected = this.sign(ts);
-    if (sig.length !== expected.length) return false;
-    if (!timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return false;
-    return this.now() - Number(ts) <= SESSION_TTL_MS;
+    const expiresAt = this.sessions.get(value);
+    return expiresAt !== undefined && this.now() < expiresAt;
   }
 
-  /** Извлечь и проверить куку из заголовка Cookie. */
+  /** Проверить сессию по заголовку Cookie. */
   verifyCookieHeader(header: string | undefined): boolean {
-    if (!header) return false;
-    for (const part of header.split(';')) {
-      const eq = part.indexOf('=');
-      if (eq === -1) continue;
-      if (part.slice(0, eq).trim() === this.cookieName) {
-        return this.verify(part.slice(eq + 1).trim());
-      }
-    }
-    return false;
+    return this.verify(this.tokenFrom(header));
   }
 
-  /** Строка Set-Cookie для выдачи сессии. */
-  cookieHeader(): string {
-    return `${this.cookieName}=${this.issue()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_MS / 1000}`;
+  /** Отозвать сессию (выход): украденная кука перестаёт работать. */
+  revokeCookieHeader(header: string | undefined): void {
+    const token = this.tokenFrom(header);
+    if (token) this.sessions.delete(token);
+  }
+
+  private tokenFrom(header: string | undefined): string | undefined {
+    for (const part of (header ?? '').split(';')) {
+      const eq = part.indexOf('=');
+      if (eq !== -1 && part.slice(0, eq).trim() === this.cookieName) return part.slice(eq + 1).trim();
+    }
+    return undefined;
+  }
+
+  /** Строка Set-Cookie для выдачи сессии. secure — панель открыта по HTTPS. */
+  cookieHeader(secure = false): string {
+    return `${this.cookieName}=${this.issue()}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${SESSION_TTL_MS / 1000}${secure ? '; Secure' : ''}`;
   }
 
   clearCookieHeader(): string {
     return `${this.cookieName}=; Path=/; HttpOnly; SameSite=Strict; Max-Age=0`;
-  }
-
-  private sign(ts: string): string {
-    return createHmac('sha256', this.secret).update(ts).digest('hex');
   }
 }

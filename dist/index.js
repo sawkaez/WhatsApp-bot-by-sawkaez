@@ -2,6 +2,7 @@ import { ModerationBot } from './bot.js';
 import { config } from './config.js';
 import { createDb, createRepos } from './db/index.js';
 import { EventBus } from './db/events.js';
+import { restrictFileAccess } from './fsPerms.js';
 import { logger } from './logger.js';
 import { GroupMetadataCache } from './wa/metadataCache.js';
 import { MessageCache } from './wa/messageCache.js';
@@ -10,6 +11,7 @@ import { createBaileysSocket } from './wa/socket.js';
 import { startDashboard } from './web/server.js';
 async function main() {
     logger.info({ dbPath: config.dbPath, authDir: config.authDir, prefix: config.prefix }, 'запуск wa-moderator-bot');
+    restrictFileAccess(config.authDir, config.dbPath);
     const db = createDb(config.dbPath);
     const bus = new EventBus();
     const repos = createRepos(db, bus);

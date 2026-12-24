@@ -1,3 +1,4 @@
+const FAILURE_BACKOFF_MS = 30_000;
 /**
  * Разделяемый TTL-кэш метаданных групп (groupMetadata).
  *
@@ -12,6 +13,7 @@ export class GroupMetadataCache {
     now;
     maxStaleMs;
     map = new Map();
+    failures = new Map();
     constructor(ttlMs = 5 * 60_000, now = () => Date.now(), 
     /** Максимальный возраст протухшей записи для фолбэка при сбое сети.
      *  Без ограничения разжалованный админ сохранял бы доступ при длительном сбое. */
@@ -34,14 +36,27 @@ export class GroupMetadataCache {
             return undefined;
         return this.now() - e.at < this.maxStaleMs ? e.meta : undefined;
     }
+    /** Запрос метаданных не удался: какое-то время не повторяем, чтобы не долбить API. */
+    noteFailure(jid) {
+        this.failures.set(jid, this.now());
+    }
+    recentlyFailed(jid) {
+        const at = this.failures.get(jid);
+        return at !== undefined && this.now() - at < FAILURE_BACKOFF_MS;
+    }
     set(jid, meta) {
+        this.failures.delete(jid);
         this.map.set(jid, { at: this.now(), meta });
     }
     invalidate(jid) {
-        if (jid === undefined)
+        if (jid === undefined) {
             this.map.clear();
-        else
+            this.failures.clear();
+        }
+        else {
             this.map.delete(jid);
+            this.failures.delete(jid);
+        }
     }
     get size() {
         return this.map.size;

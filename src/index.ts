@@ -2,6 +2,7 @@ import { ModerationBot } from './bot.js';
 import { config } from './config.js';
 import { createDb, createRepos } from './db/index.js';
 import { EventBus } from './db/events.js';
+import { restrictFileAccess } from './fsPerms.js';
 import { logger } from './logger.js';
 import { GroupMetadataCache } from './wa/metadataCache.js';
 import { MessageCache } from './wa/messageCache.js';
@@ -15,6 +16,7 @@ async function main(): Promise<void> {
     'запуск wa-moderator-bot',
   );
 
+  restrictFileAccess(config.authDir, config.dbPath);
   const db = createDb(config.dbPath);
   const bus = new EventBus();
   const repos = createRepos(db, bus);

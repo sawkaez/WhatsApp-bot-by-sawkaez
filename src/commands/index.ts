@@ -42,21 +42,27 @@ export class CommandRouter {
   }
 
   /** Владелец бота: точное совпадение по JID или через LID-алиасы. */
-  private isOwner(senderJid: string): boolean {
+  isOwner(senderJid: string): boolean {
     const owners = this.deps.config.ownerJids;
     if (owners.length === 0) return false;
     const candidates = this.deps.repos.lidMappings.aliases(senderJid);
     return owners.some((o) => candidates.some((c) => jidMatch(o, c)));
   }
 
+  /** Текст — известная команда (без её выполнения). */
+  isCommand(text: string): boolean {
+    const parsed = parseCommand(text, this.deps.config.prefix);
+    return parsed !== null && this.commands.has(parsed.name);
+  }
+
   /**
    * Отказ «нет прав»: короткое сообщение, которое само удаляется через
    * ADMIN_DENIAL_DELETE_SECONDS секунд, чтобы не засорять чат.
    */
-  private async denyNoRights(chatJid: string): Promise<void> {
+  private async denyNoRights(chatJid: string, text = '⛔ У вас нет прав администратора.'): Promise<void> {
     let sentId: string | null = null;
     try {
-      sentId = await this.deps.gateway.sendText(chatJid, '⛔ У вас нет прав администратора.');
+      sentId = await this.deps.gateway.sendText(chatJid, text);
     } catch {
       return;
     }
@@ -101,6 +107,10 @@ export class CommandRouter {
         const isAdmin = isOwner || (await d.roles.isGroupAdmin(ctx.chatJid, ctx.senderJid));
         if (!isAdmin) {
           await this.denyNoRights(ctx.chatJid);
+          return true;
+        }
+        if (cmd.ownerOnly && !isOwner) {
+          await this.denyNoRights(ctx.chatJid, '⛔ Эта команда доступна только владельцу бота (BOT_OWNER).');
           return true;
         }
       }

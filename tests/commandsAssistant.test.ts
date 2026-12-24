@@ -13,6 +13,7 @@ const CHAT = '12345@g.us';
 const CHAT2 = '67890@g.us';
 const ADMIN = '79009998877@s.whatsapp.net';
 const USER = '79001112233@s.whatsapp.net';
+const OWNER = '77000000001@s.whatsapp.net';
 const BOT = '77000000000@s.whatsapp.net';
 
 let repos: Repos;
@@ -39,7 +40,7 @@ function msg(text: string, senderJid = ADMIN): InboundMessage {
 beforeEach(() => {
   repos = createRepos(createDb(':memory:'));
   gw = new FakeGateway();
-  cfg = loadConfig({});
+  cfg = loadConfig({ BOT_OWNER: OWNER });
   seq = 0;
   botAdmin = true;
   const logger = silentLogger();
@@ -74,12 +75,20 @@ describe('!announce / !announceall / !tagall', () => {
     expect(gw.sent.filter((s) => s.text.includes('📣'))).toEqual([]);
   });
 
-  it('!announceall шлёт во все известные группы', async () => {
+  it('!announceall владельца шлёт во все известные группы', async () => {
     repos.chats.setToggle(CHAT, 'antilink', true);
     repos.chats.setToggle(CHAT2, 'antispam', true);
-    await router.dispatch(msg('!announceall Всем привет'), true, null);
+    await router.dispatch(msg('!announceall Всем привет', OWNER), true, null);
     const targets = gw.sent.filter((s) => s.text.includes('Всем привет')).map((s) => s.chatJid).sort();
     expect(targets).toEqual([CHAT, CHAT2]);
+  });
+
+  it('!announceall админу одной группы недоступна: чужие группы не получают ничего', async () => {
+    repos.chats.setToggle(CHAT2, 'antispam', true);
+    await router.dispatch(msg('!announceall Всем привет', ADMIN), true, null);
+    expect(gw.sentText()).toContain('только владельцу');
+    expect(gw.sent.filter((s) => s.text.includes('Всем привет'))).toEqual([]);
+    expect(repos.announcements.list()).toEqual([]);
   });
 
   it('!tagall подставляет mentions всех участников (LID и PN), текст чистый', async () => {

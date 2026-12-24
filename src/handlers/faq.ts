@@ -13,13 +13,19 @@ export interface FaqHandlerDeps {
   now?: () => number;
 }
 
-/** Эвристика «похоже на вопрос»: вопросительный знак или вводное вопросительное слово. */
+/** Нечёткий поиск квадратичен по длине: без лимита один длинный «!ask» подвешивал бота на десятки секунд. */
+const MAX_QUESTION_LENGTH = 300;
+
+/**
+ * Эвристика «похоже на вопрос»: вопросительный знак или вводное вопросительное слово.
+ * Граница слова — через lookahead: \b в JS не работает с кириллицей.
+ */
 const QUESTION_START =
-  /^(как|что|чем|где|когда|почему|зачем|кто|сколько|какой|какая|какие|какое|можно ли|есть ли|а можно|подскажите|кто-нибудь)\b/iu;
+  /^(как|что|чем|где|когда|почему|зачем|кто|сколько|какой|какая|какие|какое|можно ли|есть ли|а можно|подскажите|кто-нибудь)(?![\p{L}\p{N}_])/iu;
 
 export function looksLikeQuestion(text: string): boolean {
   const t = text.trim();
-  if (t.length < 8 || t.length > 300) return false;
+  if (t.length < 8 || t.length > MAX_QUESTION_LENGTH) return false;
   if (t.includes('?')) return true;
   return QUESTION_START.test(t);
 }
@@ -44,7 +50,7 @@ export class FaqHandler {
   ask(chatJid: string, question: string): FaqMatch | null {
     const entries = this.deps.repos.faq.list(chatJid);
     if (entries.length === 0) return null;
-    return resolveFaq(question, entries, { threshold: this.deps.config.faqThreshold });
+    return resolveFaq(question.slice(0, MAX_QUESTION_LENGTH), entries, { threshold: this.deps.config.faqThreshold });
   }
 
   /** Явная команда !ask — отвечает всегда (кулдаун не применяется). */

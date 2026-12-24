@@ -41,6 +41,8 @@ export class BaileysChatRoles {
         const fresh = this.deps.cache.getFresh(chatJid);
         if (fresh !== undefined)
             return parseParticipants(fresh);
+        if (this.deps.cache.recentlyFailed(chatJid))
+            return this.staleParticipants(chatJid);
         try {
             const meta = await this.deps.fetchMetadata(chatJid);
             this.deps.cache.set(chatJid, meta);
@@ -50,13 +52,16 @@ export class BaileysChatRoles {
         }
         catch (err) {
             this.deps.logger.warn({ err, chat: chatJid }, 'groupMetadata failed');
-            const stale = this.deps.cache.getStale(chatJid);
-            if (stale !== undefined)
-                return parseParticipants(stale); // протухший кэш лучше, чем ничего
-            // Отрицательный кэш в пределах TTL: не долбим API при повторяющихся ошибках.
-            this.deps.cache.set(chatJid, { participants: [] });
-            return [];
+            // Неудачу помечаем отдельно, а не пустым списком участников: тот же кэш читает
+            // Baileys и разослал бы сообщение «никому».
+            this.deps.cache.noteFailure(chatJid);
+            return this.staleParticipants(chatJid);
         }
+    }
+    /** Протухший кэш лучше, чем ничего; без него — «никто не админ». */
+    staleParticipants(chatJid) {
+        const stale = this.deps.cache.getStale(chatJid);
+        return stale !== undefined ? parseParticipants(stale) : [];
     }
     /** Пары lid↔pn из метаданных группы складываем в резолвер. */
     harvestMappings(list) {

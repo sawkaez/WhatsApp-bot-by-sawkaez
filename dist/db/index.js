@@ -10,14 +10,15 @@ import { AdminLogRepo } from './repositories/adminLog.js';
 import { AnnouncementsRepo } from './repositories/announcements.js';
 import { FaqRepo } from './repositories/faq.js';
 export function createRepos(db, bus) {
+    const lidMappings = new LidMappingsRepo(db);
     return {
         chats: new ChatsRepo(db),
-        warns: new WarnsRepo(db),
+        warns: new WarnsRepo(db, (jid) => lidMappings.aliases(jid)),
         whitelist: new WhitelistRepo(db),
         badwords: new BadwordsRepo(db),
         stats: new StatsRepo(db),
         mutes: new MutesRepo(db),
-        lidMappings: new LidMappingsRepo(db),
+        lidMappings,
         adminLog: new AdminLogRepo(db, bus),
         announcements: new AnnouncementsRepo(db),
         faq: new FaqRepo(db),
