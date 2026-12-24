@@ -3,6 +3,7 @@
 import * as views from '../src/views.js';
 import { TYPES, LISTING_DAYS, validateListing, formatPhone } from '../src/validate.js';
 import { cityNames, findCity, canonCity, canonDistrict, placeKey } from '../src/cities.js';
+import { plantSvg } from './plants.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 12;
@@ -29,16 +30,14 @@ const storageWorks = (() => {
 function persisted() { return storageWorks && memory === null; }
 
 // ── Примеры объявлений, чтобы лента не была пустой ──────────────────────────
-const flower = (petal, bg, pot) => 'data:image/svg+xml,' + encodeURIComponent(
-  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900"><rect width="1200" height="900" fill="${bg}"/><path d="M600 480C560 600 620 640 600 720" stroke="#2f7d3b" stroke-width="22" fill="none"/><ellipse cx="500" cy="640" rx="90" ry="34" fill="#3c9a4b" transform="rotate(-25 500 640)"/><ellipse cx="700" cy="610" rx="90" ry="34" fill="#3c9a4b" transform="rotate(25 700 610)"/>${[0, 60, 120, 180, 240, 300].map((a) => `<ellipse cx="600" cy="270" rx="70" ry="120" fill="${petal}" transform="rotate(${a} 600 380)"/>`).join('')}<circle cx="600" cy="380" r="62" fill="#f4c430"/><path d="M450 720h300l-40 150H490z" fill="${pot}"/></svg>`);
 const SEEDS = [
-  { id: 1, type: 'sell', title: 'Фиалка узамбарская', description: 'Цветёт почти круглый год. Возраст два года, в горшке.', price: 150, swap_for: '', art: ['#8e5bd0', '#f3eefc', '#a0522d'], age: 2 },
-  { id: 2, type: 'swap', title: 'Герань красная', description: 'Пышный куст, цветёт всё лето.', price: null, swap_for: 'на фикус или декабрист', art: ['#d7263d', '#f7ece1', '#8d5524'], age: 5 },
-  { id: 3, type: 'gift', title: 'Алоэ, отросток', description: 'Отдам в добрые руки.', price: null, swap_for: '', art: ['#7fbf7f', '#eef5e6', '#b5651d'], age: 26 },
-  { id: 4, type: 'sell', title: 'Рассада помидоров, 10 штук', description: 'Сорт «Бычье сердце», в стаканчиках.', price: 300, swap_for: '', art: ['#f08a24', '#fff6dc', '#6b4226'], age: 50 },
-  { id: 5, type: 'gift', title: 'Декабрист', description: 'Разросся, делюсь отростками.', price: null, swap_for: '', art: ['#e0559a', '#fdeef5', '#7a4a2b'], age: 74 },
+  { id: 1, type: 'sell', title: 'Фиалка узамбарская', description: 'Цветёт почти круглый год. Возраст два года, в горшке.', price: 150, swap_for: '', art: 'violet', age: 2 },
+  { id: 2, type: 'swap', title: 'Герань красная', description: 'Пышный куст, цветёт всё лето.', price: null, swap_for: 'на фикус или декабрист', art: 'geranium', age: 5 },
+  { id: 3, type: 'gift', title: 'Алоэ', description: 'Отдам в добрые руки.', price: null, swap_for: '', art: 'aloe', age: 26 },
+  { id: 4, type: 'sell', title: 'Рассада помидоров', description: 'Сорт «Бычье сердце», десять штук в стаканчиках.', price: 300, swap_for: '', art: 'seedlings', age: 50 },
+  { id: 5, type: 'gift', title: 'Декабрист', description: 'Разросся, делюсь отростками.', price: null, swap_for: '', art: 'christmas', age: 74 },
 ];
-const SEED_PHOTOS = Object.fromEntries(SEEDS.map((s) => [`seed${s.id}`, flower(...s.art)]));
+const SEED_PHOTOS = Object.fromEntries(SEEDS.map((s) => [`seed${s.id}`, 'data:image/svg+xml,' + encodeURIComponent(plantSvg(s.art))]));
 
 /** Примеры «живут» в том городе, который выбрал посетитель. */
 function seedRows(s, now) {
@@ -102,7 +101,13 @@ async function handle(method, url, form) {
   let m;
 
   if (method === 'GET') {
-    if (p === '/') return page(views.homePage(ctx));
+    if (p === '/') {
+      const recent = allRows(s, now)
+        .filter((l) => isLive(l) && (!city || placeKey(l.city) === placeKey(city)) && (!city || !district || placeKey(l.district) === placeKey(district)))
+        .sort((a, b) => b.created_at - a.created_at || b.id - a.id).slice(0, 4);
+      return page(views.homePage(ctx, { recent }));
+    }
+    if ((m = /^\/tips\/([a-z]+)$/.exec(p))) { const tip = views.tipPage(ctx, m[1]); if (tip) return page(tip); }
     if (p === '/exchange') return page(views.exchangePage(ctx));
     if (p === '/help') return page(views.helpPage(ctx));
     if (p === '/font') { s.big = q.get('size') === 'big'; save(s); return redirect(safeNext(q.get('next'))); }

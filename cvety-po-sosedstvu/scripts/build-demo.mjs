@@ -14,7 +14,9 @@ export async function buildDemo() {
     entryPoints: [path.join(root, 'demo/main.js')],
     bundle: true, format: 'iife', platform: 'browser', target: 'es2020', minify: true, write: false, charset: 'utf8', legalComments: 'none',
   });
-  const css = read('public/style.css') + `
+  // шрифт вкладываем прямо в файл
+  const font = (m, file) => `url(data:font/woff2;base64,${fs.readFileSync(path.join(root, 'public/fonts', file)).toString('base64')})`;
+  const css = read('public/style.css').replace(/url\("?fonts\/([\w.-]+)"?\)/g, font) + `
 .demo-note { margin: 2rem 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
 `;
   const html = `<!doctype html>

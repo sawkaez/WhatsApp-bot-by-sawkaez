@@ -52,7 +52,7 @@ test('один файл: открывается с диска и проходи�
 
   // лента с примерами, карточка, телефон
   await page.getByRole('link', { name: /Купить цветы/ }).click();
-  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Фиалка узамбарская', 'Рассада помидоров, 10 штук']);
+  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Фиалка узамбарская', 'Рассада помидоров']);
   assert.ok(await page.locator('.lcard-img').first().evaluate((img) => img.complete && img.naturalWidth > 0), 'картинки примеров видны');
   await checkPage(page, 'лента');
   await page.getByRole('link', { name: /Фиалка узамбарская/ }).click();
@@ -117,7 +117,7 @@ test('один файл: открывается с диска и проходи�
   await page.getByRole('link', { name: /Посмотреть, что предлагают/ }).click();
   assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Герань красная']);
   await page.getByRole('link', { name: 'Дарят', exact: true }).click();
-  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Алоэ, отросток', 'Декабрист']);
+  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Алоэ', 'Декабрист']);
   await page.getByRole('link', { name: /Текст крупнее/ }).click();
   assert.equal(await page.evaluate(() => getComputedStyle(document.body).fontSize), '24px');
   await checkPage(page, 'крупно');

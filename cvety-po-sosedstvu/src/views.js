@@ -88,9 +88,11 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 </head>
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
-<header class="top">
-  <a class="brand" href="/">${art('logo', 'brand-logo')}<span>Цветы по соседству</span></a>
+<header class="top${home ? ' top-home' : ''}">
+  ${home ? html`<span class="top-vine top-vine-l">${art('vine')}</span><span class="top-vine top-vine-r">${art('vine')}</span>` : ''}
+  <a class="brand" href="/">${home ? '' : art('logo', 'brand-logo')}<span class="brand-name">Цветы <span class="brand-2">по соседству</span></span></a>
   ${fontLink}
+  ${home ? html`<p class="top-city">${art('sprig', 'sprig')}<span>${ctx.city || 'Растения от соседей'}</span>${art('sprig', 'sprig flip')}</p>` : ''}
 </header>
 <main id="main">
 ${home ? '' : html`<p class="homelink"><a class="btn ghost" href="/"><span aria-hidden="true">←</span> На главную</a></p>`}
@@ -119,8 +121,36 @@ function locationBar(ctx, next) {
   </section>`;
 }
 
-export function homePage(ctx) {
-  const tile = (cls, href, picture, name) => html`<a class="tile ${cls}" href="${href}">${art(picture, 'tile-art')}<span class="tile-name">${name}</span></a>`;
+/** Советы по уходу: короткие памятки. */
+export const TIPS = {
+  podkormka: { name: 'Подкормка', title: 'Подкормка растений', art: 'feed', items: [
+    'Подкармливайте весной и летом, когда растение растёт, — раз в две недели.',
+    'Осенью и зимой большинству комнатных растений подкормка не нужна.',
+    'Разводите удобрение по инструкции на упаковке. Лучше дать меньше, чем больше.',
+    'Сначала полейте растение чистой водой и только потом — удобрением.',
+    'Не подкармливайте больные и недавно пересаженные растения. Подождите три-четыре недели.',
+  ] },
+  bolezni: { name: 'Болезни растений', title: 'Болезни растений', art: 'disease', items: [
+    'Листья желтеют и опадают, а земля сырая — растение залили. Дайте земле просохнуть и поливайте реже.',
+    'Сохнут кончики листьев — слишком сухой воздух. Уберите растение от батареи.',
+    'Белый налёт на листьях, похожий на муку, — мучнистая роса. Уберите больные листья и обработайте средством от грибка.',
+    'Тонкая паутинка и мелкие светлые точки — паутинный клещ. Вымойте листья под тёплым душем и обработайте средством от клещей.',
+    'Липкие листья и мелкие насекомые — тля или щитовка. Протрите листья мыльной водой и смойте.',
+    'Заболевшее или новое растение две недели держите отдельно от остальных.',
+  ] },
+  peresadka: { name: 'Пересадка', title: 'Пересадка растений', art: 'repot', items: [
+    'Лучшее время — весна, с марта по май.',
+    'Пора пересаживать, если корни выглядывают из отверстий в дне горшка.',
+    'Новый горшок берите на два-три сантиметра шире старого, обязательно с отверстиями в дне.',
+    'На дно насыпьте керамзит слоем два-три сантиметра.',
+    'Достаньте растение вместе с комом земли, поставьте в новый горшок и досыпьте свежей земли по бокам.',
+    'Полейте и на неделю уберите от яркого солнца. Месяц не подкармливайте.',
+    'Цветущее растение лучше не трогать — дождитесь конца цветения.',
+  ] },
+};
+
+export function homePage(ctx, { recent = [] } = {}) {
+  const tile = (cls, href, picture, name) => html`<a class="tile ${cls}" href="${href}"><span class="tile-pic">${art(picture, 'tile-art')}</span><span class="tile-name">${name}</span></a>`;
   const body = html`
 <h1 class="home-title">Что вы хотите сделать?</h1>
 <nav class="tiles" aria-label="Главные действия">
@@ -130,13 +160,39 @@ export function homePage(ctx) {
   ${tile('tile-gift', '/new?type=gift', 'gift', 'Отдать бесплатно')}
 </nav>
 ${locationBar(ctx, '/')}
+${recent.length ? html`<section aria-labelledby="fresh-h">
+  <h2 class="rule" id="fresh-h"><span>Свежие объявления</span></h2>
+  <ul class="lgrid lgrid-two">${recent.map((l) => card(l, ctx, false))}</ul>
+</section>` : ''}
 <section class="more" aria-label="Ещё">
   <a class="btn secondary" href="/list?type=gift">${icon('heart')} Взять цветы бесплатно</a>
   <a class="btn secondary" href="/list">${icon('list')} Все объявления</a>
   <a class="btn secondary" href="/my">${icon('user')} Мои объявления</a>
   <a class="btn secondary" href="/help">${icon('help')} Как пользоваться сайтом</a>
+</section>
+<section aria-labelledby="tips-h">
+  <h2 class="rule" id="tips-h"><span>Советы по уходу</span></h2>
+  <div class="tip-tiles">
+    ${Object.entries(TIPS).map(([slug, t]) => html`<a class="tip-tile" href="/tips/${slug}">${art(t.art, 'tip-art')}<span>${t.name}</span></a>`)}
+  </div>
 </section>`;
   return layout(ctx, { title: '', body, home: true });
+}
+
+/** Страница совета. Возвращает null, если такого совета нет. */
+export function tipPage(ctx, slug) {
+  const t = Object.hasOwn(TIPS, slug) ? TIPS[slug] : null;
+  if (!t) return null;
+  const body = html`
+<div class="hero">${art(t.art, 'hero-art')}<h1>${t.title}</h1></div>
+<section class="card">
+  <ul class="steps">${t.items.map((x) => html`<li>${x}</li>`)}</ul>
+</section>
+<h2 class="rule"><span>Другие советы</span></h2>
+<div class="tip-tiles">
+  ${Object.entries(TIPS).filter(([k]) => k !== slug).map(([k, o]) => html`<a class="tip-tile" href="/tips/${k}">${art(o.art, 'tip-art')}<span>${o.name}</span></a>`)}
+</div>`;
+  return layout(ctx, { title: t.title, body });
 }
 
 export function exchangePage(ctx) {
@@ -193,9 +249,9 @@ export function districtPage(ctx, { districts, next, forPosting }) {
   return layout(ctx, { title: 'Выбор района', body, noindex: true });
 }
 
-function card(l, ctx) {
+function card(l, ctx, withPlace = true) {
   // место показываем мелко и только когда оно разное у разных объявлений
-  const where = ctx.district ? '' : ctx.city ? l.district : place(l);
+  const where = !withPlace || ctx.district ? '' : ctx.city ? l.district : place(l);
   return html`<li>
   <a class="lcard" href="/l/${l.id}">
     <img class="lcard-img" src="/uploads/${l.photo}_s.jpg" alt="" width="480" height="480" loading="lazy">

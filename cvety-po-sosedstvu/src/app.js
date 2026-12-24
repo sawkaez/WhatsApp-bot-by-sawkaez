@@ -14,6 +14,7 @@ import * as views from './views.js';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.join(__dirname, '..', 'public');
 const PAGE_SIZE = 12;
+const HOME_RECENT = 4; // сколько свежих объявлений показывать на главной
 const MAX_UPLOAD = 15 * 1024 * 1024;
 const HOUR = 60 * 60 * 1000;
 const DAY = 24 * HOUR;
@@ -160,7 +161,15 @@ export function createApp(options = {}) {
   }
 
   // ── Главная и простые страницы ────────────────────────────────────────────
-  app.get('/', (req, res) => res.send(views.homePage(req.ctx)));
+  app.get('/', (req, res) => {
+    const recent = db.feed({ type: '', city: req.ctx.city, district: req.ctx.district, now: now(), limit: HOME_RECENT, offset: 0 }).slice(0, HOME_RECENT);
+    res.send(views.homePage(req.ctx, { recent }));
+  });
+  app.get('/tips/:slug', (req, res, next) => {
+    const page = views.tipPage(req.ctx, req.params.slug);
+    if (!page) return next();
+    res.send(page);
+  });
   app.get('/exchange', (req, res) => res.send(views.exchangePage(req.ctx)));
   app.get('/help', (req, res) => res.send(views.helpPage(req.ctx)));
 

@@ -536,3 +536,42 @@ test('странные адреса и испорченные куки не ро
   assert.equal((await v.post('/new', wrongField)).status, 400);
   assert.equal((await v.get('/healthz')).text, 'ok', 'сайт жив после всего этого');
 });
+
+test('главная: свежие объявления и советы по уходу', async (t) => {
+  const site = await startSite(); t.after(() => site.stop());
+  const v = new Visitor(site.base);
+  let r = await v.get('/');
+  assert.ok(!r.text.includes('Свежие объявления'), 'пока объявлений нет, раздела нет');
+  for (const [slug, name] of [['podkormka', 'Подкормка'], ['bolezni', 'Болезни растений'], ['peresadka', 'Пересадка']]) {
+    assert.match(r.text, new RegExp(`<a class="tip-tile" href="/tips/${slug}">[\\s\\S]*?<span>${name}</span>`), name);
+  }
+  for (let i = 1; i <= 6; i++) { site.clock.t += 60_000; await v.publish({ title: `Цветок ${i}` }); }
+  r = await new Visitor(site.base).get('/');
+  assert.match(r.text, /Свежие объявления/);
+  assert.equal(count(r.text, 'class="lcard"'), 4, 'на главной только четыре самых новых');
+  assert.ok(r.text.indexOf('Цветок 6') < r.text.indexOf('Цветок 3') && !r.text.includes('Цветок 2'));
+  // выбран другой город — чужие объявления на главной не показываем
+  const other = new Visitor(site.base);
+  await other.get('/city/set?city=' + encodeURIComponent('Казань'));
+  r = await other.get('/');
+  assert.ok(!r.text.includes('Свежие объявления'));
+});
+
+test('страницы советов и шрифт', async (t) => {
+  const site = await startSite(); t.after(() => site.stop());
+  const v = new Visitor(site.base);
+  for (const [slug, title] of [['podkormka', 'Подкормка растений'], ['bolezni', 'Болезни растений'], ['peresadka', 'Пересадка растений']]) {
+    const r = await v.get('/tips/' + slug);
+    assert.equal(r.status, 200, slug);
+    assert.match(r.text, new RegExp(`<h1>${title}</h1>`));
+    assert.equal(count(r.text, 'class="tip-tile"'), 2, 'ссылки на два других совета');
+    assert.ok(!r.text.includes(`href="/tips/${slug}"`));
+  }
+  for (const bad of ['nope', 'constructor', '__proto__', 'toString']) assert.equal((await v.get('/tips/' + bad)).status, 404, bad);
+  const css = await v.get('/static/style.css');
+  for (const f of css.text.match(/fonts\/[\w.-]+\.woff2/g)) {
+    const font = await fetch(`${site.base}/static/${f}`);
+    assert.equal(font.status, 200, f);
+    assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString(), 'wOF2', f);
+  }
+});
