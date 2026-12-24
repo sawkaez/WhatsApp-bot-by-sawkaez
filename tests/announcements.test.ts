@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AnnouncementEngine } from '../src/announcements/engine.js';
 import { createDb, createRepos, type Repos } from '../src/db/index.js';
 import { FakeGateway, silentLogger } from './fakes.js';
@@ -15,12 +15,18 @@ beforeEach(() => {
   repos = createRepos(createDb(':memory:'));
   gw = new FakeGateway();
   now = new Date(2026, 11, 16, 10, 0);
+  // send() пишет last_sent_at по Date.now(): без подмены результат зависит от даты запуска.
+  vi.spyOn(Date, 'now').mockImplementation(() => now.getTime());
   engine = new AnnouncementEngine({
     repos,
     gateway: gw,
     logger: silentLogger(),
     now: () => now,
   });
+});
+
+afterEach(() => {
+  vi.restoreAllMocks();
 });
 
 describe('AnnouncementEngine: мгновенная отправка', () => {
