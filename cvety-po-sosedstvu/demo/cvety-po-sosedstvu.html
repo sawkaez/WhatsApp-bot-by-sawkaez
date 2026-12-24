@@ -5,21 +5,23 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Цветы по соседству</title>
 <style>
-/* Цветы по соседству. Крупно, контрастно, просто. */
+/* Цветы по соседству. Крупно, тепло, просто. */
 :root {
-  --bg: #fbf7ee;
+  --bg: #fff6ea;
   --card: #ffffff;
-  --text: #1b1b1b;
-  --muted: #4a4a4a;
-  --line: #b9b2a3;
-  --green: #17592e;
-  --green-dark: #0f4222;
-  --green-soft: #e4f2e7;
+  --text: #33231a;
+  --muted: #6a5244;
+  --line: #ecd6bb;
+  --green: #2f6f3e;
+  --green-dark: #214f2c;
+  --green-soft: #e4f1df;
+  --terra: #b4472a;
+  --terra-dark: #8f3520;
   --red: #a11b1b;
   --red-soft: #fdeaea;
-  --yellow-soft: #fff4cf;
   --focus: #ffbf47;
-  --radius: 16px;
+  --radius: 22px;
+  --shadow: 0 6px 18px rgba(122, 72, 30, 0.14), 0 1px 3px rgba(122, 72, 30, 0.12);
 }
 *, *::before, *::after { box-sizing: border-box; }
 html { font-size: 125%; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
@@ -38,22 +40,31 @@ h2 { font-size: 1.25rem; line-height: 1.25; margin: 0 0 0.5rem; }
 p { margin: 0 0 0.75rem; }
 a { color: var(--green); text-decoration-thickness: 2px; text-underline-offset: 3px; }
 img { max-width: 100%; height: auto; }
+svg.art { display: block; width: 100%; height: auto; }
 [hidden] { display: none !important; }
 .vh { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 html:not(.js) .js-only { display: none !important; }
 html.js .no-js-only { display: none !important; }
 
-:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px #1b1b1b; }
+:focus-visible { outline: 4px solid var(--focus); outline-offset: 2px; box-shadow: 0 0 0 6px #33231a; }
 legend:focus { outline: none; box-shadow: none; }
 
 .skip { position: absolute; left: -999rem; top: 0; background: #fff; padding: 0.75rem 1rem; z-index: 10; }
 .skip:focus { left: 0.5rem; top: 0.5rem; }
 
-/* Шапка и подвал */
-.top { background: var(--green); color: #fff; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.3rem 0.75rem; padding: 0.5rem 0.75rem; }
-.brand { color: #fff; font-weight: 700; font-size: min(1.15rem, 5vw); text-decoration: none; padding: 0.35rem 0; }
-.fontbtn { color: #fff; border: 2px solid #fff; border-radius: 999px; padding: 0.25rem 0.8rem; gap: 0.4rem; white-space: nowrap; font-size: min(0.85rem, 4.2vw); font-weight: 600; text-decoration: none; min-height: 44px; display: inline-flex; align-items: center; }
-.fontbtn:hover { background: #fff; color: var(--green-dark); }
+/* Шапка с цветочным орнаментом и подвал */
+.top {
+  background-color: var(--terra);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%2272%22 height=%2272%22%3E%3Cg fill=%22%238f3520%22 fill-opacity=%22.5%22%3E%3Ccircle cx=%2218.0%22 cy=%2212.0%22 r=%224.6%22/%3E%3Ccircle cx=%2223.7%22 cy=%2216.1%22 r=%224.6%22/%3E%3Ccircle cx=%2221.5%22 cy=%2222.9%22 r=%224.6%22/%3E%3Ccircle cx=%2214.5%22 cy=%2222.9%22 r=%224.6%22/%3E%3Ccircle cx=%2212.3%22 cy=%2216.1%22 r=%224.6%22/%3E%3Ccircle cx=%2254.0%22 cy=%2248.0%22 r=%224.6%22/%3E%3Ccircle cx=%2259.7%22 cy=%2252.1%22 r=%224.6%22/%3E%3Ccircle cx=%2257.5%22 cy=%2258.9%22 r=%224.6%22/%3E%3Ccircle cx=%2250.5%22 cy=%2258.9%22 r=%224.6%22/%3E%3Ccircle cx=%2248.3%22 cy=%2252.1%22 r=%224.6%22/%3E%3Ccircle cx=%2254%22 cy=%2216%22 r=%222.5%22/%3E%3Ccircle cx=%2216%22 cy=%2256%22 r=%222.5%22/%3E%3Ccircle cx=%2236%22 cy=%2236%22 r=%221.8%22/%3E%3C/g%3E%3Cg fill=%22%23b4472a%22%3E%3Ccircle cx=%2218%22 cy=%2218%22 r=%223%22/%3E%3Ccircle cx=%2254%22 cy=%2254%22 r=%223%22/%3E%3C/g%3E%3C/svg%3E");
+  color: #fff;
+  display: flex; align-items: center; justify-content: space-between; gap: 0.5rem;
+  padding: 0.45rem 0.75rem;
+  border-bottom: 5px solid var(--terra-dark);
+}
+.brand { display: flex; align-items: center; gap: 0.55rem; min-width: 0; color: #fff; font-weight: 800; font-size: min(1.15rem, 5vw); line-height: 1.15; text-decoration: none; padding: 0.15rem 0; text-shadow: 0 1px 2px rgba(80, 25, 10, 0.6); }
+.brand-logo { width: 2.4rem !important; height: 2.4rem !important; flex: none; filter: drop-shadow(0 2px 2px rgba(80, 25, 10, 0.35)); }
+.fontbtn { flex: none; display: inline-flex; align-items: center; justify-content: center; min-width: 2.6rem; min-height: 2.6rem; padding: 0 0.6rem; border-radius: 999px; background: #fff6ea; color: #5a2414; border: 2px solid var(--terra-dark); font-size: 1.05rem; font-weight: 800; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 0 var(--terra-dark); }
+.fontbtn:hover { background: #fff; }
 .bottom { border-top: 2px solid var(--line); display: flex; flex-wrap: wrap; justify-content: center; gap: 0.25rem 1.5rem; padding: 1rem; }
 .bottom a { padding: 0.6rem 0.25rem; font-weight: 600; }
 
@@ -61,23 +72,24 @@ legend:focus { outline: none; box-shadow: none; }
 .btn {
   display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem;
   min-height: 3.2rem; padding: 0.6rem 1.25rem;
-  border: 2px solid var(--green); border-radius: var(--radius);
+  border: 2px solid var(--green); border-radius: 18px;
   background: #fff; color: var(--green-dark);
   font: inherit; font-weight: 700; font-size: 1.05rem; line-height: 1.25; text-align: center; text-decoration: none;
   cursor: pointer; -webkit-tap-highlight-color: transparent;
+  box-shadow: 0 3px 0 rgba(47, 111, 62, 0.35);
 }
 .btn:hover { background: var(--green-soft); }
-.btn:active { transform: translateY(1px); }
-.btn.primary { background: var(--green); color: #fff; }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(47, 111, 62, 0.35); }
+.btn.primary { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-dark); }
 .btn.primary:hover { background: var(--green-dark); }
-.btn.secondary { background: #fff; }
-.btn.ghost { border-color: transparent; background: transparent; padding-left: 0.25rem; padding-right: 0.5rem; min-height: 2.75rem; }
+.btn.ghost { border-color: transparent; background: transparent; box-shadow: none; padding-left: 0.25rem; padding-right: 0.5rem; min-height: 2.75rem; }
 .btn.ghost:hover { text-decoration: underline; background: transparent; }
-.btn.danger { border-color: var(--red); color: var(--red); }
+.btn.danger { border-color: var(--red); color: var(--red); box-shadow: 0 3px 0 rgba(161, 27, 27, 0.3); }
 .btn.danger:hover { background: var(--red-soft); }
-.btn.danger.big { background: var(--red); color: #fff; }
+.btn.danger.big { background: var(--red); color: #fff; box-shadow: 0 3px 0 #6e1010; }
 .btn.big { min-height: 4rem; font-size: min(1.2rem, 5.8vw); width: 100%; }
 .btn[disabled] { opacity: 0.7; cursor: progress; }
+.ico { width: 1.35em; height: 1.35em; flex: none; }
 .linkbtn { background: none; border: 0; padding: 0.75rem 0.25rem; font: inherit; font-size: 0.9rem; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; min-height: 44px; }
 form { margin: 0; }
 .stack { display: grid; gap: 0.75rem; margin-bottom: 1rem; }
@@ -86,95 +98,93 @@ form { margin: 0; }
 .after { margin-top: 1.5rem; }
 .after .btn { width: 100%; }
 
-/* Главная */
-.home-title { font-size: min(1.5rem, 6.2vw); margin: 0.5rem 0 0.75rem; }
-.about { margin: 1rem 0; }
-.ico { width: 1.35em; height: 1.35em; flex: none; }
-.lead { font-size: 1.1rem; color: var(--text); }
-.tiles { display: grid; gap: 0.7rem; margin: 0.75rem 0 1.25rem; }
+/* Главная: четыре плитки 2×2 */
+.home-title { font-size: min(1.5rem, 6.2vw); margin: 0.4rem 0 0.7rem; text-align: center; }
+.tiles { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem; margin: 0 0 1.4rem; }
 .tile {
-  display: flex; align-items: center; gap: 1rem;
-  min-height: 5.5rem; padding: 0.9rem 1.1rem;
-  border: 3px solid var(--green); border-radius: 20px;
-  color: var(--text); text-decoration: none; background: #fff;
-  box-shadow: 0 3px 0 var(--green);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0.3rem;
+  min-height: 9rem; padding: 0.5rem 0.4rem 0.9rem;
+  border: 3px solid var(--tile-edge); border-radius: 28px;
+  background: var(--tile-bg); color: var(--text); text-decoration: none; text-align: center;
+  box-shadow: 0 6px 0 var(--tile-edge);
 }
-.tile:hover { background: var(--green-soft); }
-.tile:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--green); }
-.tile-ico { font-size: 2.4rem; line-height: 1; flex: none; }
-.tile-text { display: flex; flex-direction: column; min-width: 0; }
-.tile-name { font-size: min(1.4rem, 7vw); font-weight: 800; line-height: 1.2; color: var(--green-dark); }
-.tile-hint { font-size: min(0.95rem, 5.4vw); color: var(--muted); }
-.tile-buy { background: #eef7ff; }
-.tile-sell { background: #fff6dc; }
-.tile-swap { background: #f1ecfb; }
-.tile-gift { background: #e9f6ea; }
-.more { display: grid; gap: 0.6rem; margin-top: 1.25rem; }
-@media (max-width: 420px) {
-  .tile { gap: 0.7rem; padding: 0.8rem 0.8rem; }
-  .tile-ico { font-size: 2rem; }
-  main { padding-left: 0.75rem; padding-right: 0.75rem; }
-}
+.tile:hover { filter: brightness(1.03); }
+.tile:active { transform: translateY(4px); box-shadow: 0 2px 0 var(--tile-edge); }
+.tile-art { width: min(88%, 10rem) !important; margin-top: -0.4rem; }
+.tile-name { font-size: min(1.2rem, 5.4vw); font-weight: 800; line-height: 1.15; }
+.tile-buy { --tile-bg: #ffe6cc; --tile-edge: #d2843f; }
+.tile-sell { --tile-bg: #fff0b5; --tile-edge: #cf9a1c; }
+.tile-swap { --tile-bg: #e2f2d9; --tile-edge: #5a9a55; }
+.tile-gift { --tile-bg: #ffdfe8; --tile-edge: #d4658a; }
+.more { display: grid; gap: 0.7rem; margin-top: 1.25rem; }
 @media (min-width: 40rem) {
-  .tiles { grid-template-columns: 1fr 1fr; }
   .more { grid-template-columns: 1fr 1fr; }
-  .tile { min-height: 7rem; }
+  .tile { min-height: 12rem; }
 }
 
+/* Крупная картинка с заголовком: «Готово», пустые страницы */
+.hero { text-align: center; margin: 0.5rem 0 1.25rem; }
+.hero-art { width: 8rem !important; margin: 0 auto 0.5rem; }
+.hero-art.big { width: 10rem !important; }
+.hero h1 { margin-top: 0; }
+.empty { text-align: center; padding: 0.5rem 0 1rem; }
+.empty-art { width: 9rem !important; margin: 0 auto; }
+.empty-title { font-size: 1.3rem; font-weight: 800; margin: 0.25rem 0 0.9rem; }
+
 /* Город и район */
-.loc { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 0.75rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.75rem 0; }
+.loc { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 0.75rem 1rem; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin: 0.75rem 0; }
 .loc-text { margin: 0; }
 .loc .btn { min-height: 2.8rem; font-size: 0.95rem; padding: 0.4rem 1rem; }
 .loc-inline { margin-bottom: 0.75rem; }
-.choices { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.6rem; }
+.choices { list-style: none; margin: 0 0 1.25rem; padding: 0; display: grid; gap: 0.7rem; }
 .choices .btn { width: 100%; justify-content: flex-start; text-align: left; }
 .choices .strong { background: var(--green-soft); }
 @media (min-width: 40rem) { .choices { grid-template-columns: 1fr 1fr; } }
 
 /* Карточки-блоки */
-.card { background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); padding: 1rem; margin: 0 0 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); padding: 1rem; margin: 0 0 1rem; }
 .card > :last-child { margin-bottom: 0; }
-.empty { text-align: center; padding: 1.5rem 1rem; }
-.alert { background: var(--red-soft); border: 2px solid var(--red); border-left-width: 10px; border-radius: 12px; padding: 0.75rem 1rem; margin: 0 0 1rem; color: #5c0d0d; font-weight: 600; }
+.alert { background: var(--red-soft); border: 2px solid var(--red); border-left-width: 10px; border-radius: 14px; padding: 0.75rem 1rem; margin: 0 0 1rem; color: #5c0d0d; font-weight: 600; }
 .alert ul { margin: 0.25rem 0 0.5rem 1.2rem; padding: 0; }
 .alert p:last-child { margin-bottom: 0; }
-.note { background: var(--yellow-soft); border: 2px solid #b08900; border-radius: 12px; padding: 0.75rem 1rem; }
+.note { background: #fff1c9; border: 2px solid #b08900; border-radius: 14px; padding: 0.75rem 1rem; }
 .note.ok { background: var(--green-soft); border-color: var(--green); font-weight: 600; }
 .hint, .tip { color: var(--muted); font-size: 0.95rem; }
 .steps { margin: 0 0 0.75rem; padding-left: 1.4rem; }
 .steps li { margin-bottom: 0.4rem; }
 
 /* Вкладки и лента */
-.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.4rem; margin: 0.75rem 0 1rem; }
+.tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.5rem; margin: 0.75rem 0 1.1rem; }
 @media (min-width: 34rem) { .tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-.tab { display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.3rem 0.2rem; border: 2px solid var(--green); border-radius: 12px; background: #fff; color: var(--green-dark); font-weight: 700; font-size: 1rem; text-decoration: none; text-align: center; }
+.tab { display: flex; align-items: center; justify-content: center; min-height: 3rem; padding: 0.3rem 0.2rem; border: 2px solid var(--green); border-radius: 999px; background: #fff; color: var(--green-dark); font-weight: 700; font-size: 1rem; text-decoration: none; text-align: center; }
 .tab.on { background: var(--green); color: #fff; }
-.lgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 0.9rem; }
+.lgrid { list-style: none; margin: 0; padding: 0; display: grid; gap: 1.1rem; }
 @media (min-width: 34rem) { .lgrid { grid-template-columns: 1fr 1fr; } }
-.lcard { display: flex; flex-direction: column; height: 100%; background: var(--card); border: 2px solid var(--line); border-radius: var(--radius); overflow: hidden; color: var(--text); text-decoration: none; }
+.lcard { display: flex; flex-direction: column; height: 100%; background: var(--card); border: 1px solid var(--line); border-radius: 26px; box-shadow: var(--shadow); overflow: hidden; color: var(--text); text-decoration: none; }
 .lcard:hover { border-color: var(--green); }
-.lcard-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; background: #e8e3d6; }
-.lcard-body { display: flex; flex-direction: column; gap: 0.15rem; padding: 0.75rem 1rem 1rem; }
-.lcard-title { font-size: 1.25rem; font-weight: 800; line-height: 1.25; }
-.lcard-price { font-size: 1.3rem; font-weight: 800; }
-.lcard-place, .lcard-date { color: var(--muted); font-size: 0.95rem; }
+.lcard-img { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; display: block; background: #f1e3cf; }
+.lcard-body { display: flex; align-items: baseline; justify-content: space-between; gap: 0.25rem 0.75rem; flex-wrap: wrap; padding: 0.6rem 1rem 0.75rem; }
+.lcard-title { font-size: 1.2rem; font-weight: 800; line-height: 1.25; }
+.lcard-price { font-size: 1.3rem; font-weight: 800; white-space: nowrap; }
+.lcard-place { color: var(--muted); font-size: 0.8rem; padding: 0 1rem 0.7rem; margin-top: -0.4rem; }
 .price-sell { color: var(--green-dark); }
 .price-swap { color: #4a2a8a; }
-.price-gift { color: #8a3a00; }
+.price-gift { color: var(--terra-dark); }
 .pager { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 0.5rem; margin-top: 1.25rem; }
 .pager-n { color: var(--muted); text-align: center; }
 .pager .btn:last-child { justify-self: end; }
 .pager .btn:first-child { justify-self: start; }
 
 /* Объявление */
-.listing .photo { display: block; margin: 0 0 0.75rem; border-radius: var(--radius); overflow: hidden; background: #e8e3d6; border: 2px solid var(--line); }
+.listing .photo { display: block; margin: 0 0 0.75rem; border-radius: 26px; overflow: hidden; background: #f1e3cf; border: 1px solid var(--line); box-shadow: var(--shadow); }
 .listing .photo img { display: block; width: 100%; max-height: 80vh; object-fit: contain; }
 .terms { font-size: 1.8rem; font-weight: 800; line-height: 1.2; margin-bottom: 0.5rem; }
 .swapfor, .descr { font-size: 1.1rem; }
 .descr { white-space: pre-line; }
-.where { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; }
+.where { font-size: 1.1rem; font-weight: 600; margin-bottom: 0.25rem; display: flex; align-items: center; gap: 0.4rem; }
+.where .ico { color: var(--terra); }
 .when { color: var(--muted); }
-.contact { margin-top: 1rem; border-color: var(--green); }
+.contact { margin-top: 1rem; border: 2px solid var(--green); }
 .phone-label { margin-bottom: 0.25rem; }
 .phone-number { font-size: min(1.9rem, 8vw); font-weight: 800; letter-spacing: 0.02em; line-height: 1.2; white-space: nowrap; }
 .contact .tip { margin-top: 0.75rem; }
@@ -185,50 +195,50 @@ label { display: block; font-weight: 700; margin: 0.9rem 0 0.25rem; }
 label.btn { display: inline-flex; margin: 0; }
 input[type="text"], input[type="tel"], select, textarea {
   display: block; width: 100%; min-height: 3.2rem; padding: 0.6rem 0.8rem;
-  border: 2px solid #5b5b5b; border-radius: 12px; background: #fff; color: var(--text);
+  border: 2px solid #7a5f4d; border-radius: 14px; background: #fff; color: var(--text);
   font: inherit; font-size: 1.15rem;
 }
-textarea { min-height: 6rem; resize: vertical; }
+textarea { min-height: 4.5rem; resize: vertical; }
 input[aria-invalid="true"], select[aria-invalid="true"] { border-color: var(--red); border-width: 3px; }
 input.file { display: block; width: 100%; font: inherit; padding: 0.5rem 0; }
 html.js input.file { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); border: 0; }
 label.btn:focus-within { outline: 4px solid var(--focus); outline-offset: 2px; }
 .card form .btn, form.card .btn { margin-top: 0.9rem; width: 100%; }
-.newform fieldset { border: 2px solid var(--line); border-radius: var(--radius); background: var(--card); padding: 0.5rem 1rem 1rem; margin: 0 0 1rem; min-width: 0; }
-.newform fieldset { padding-top: 0.9rem; }
-.newform legend { float: left; width: 100%; padding: 0; margin: 0 0 0.5rem; font-size: 1.35rem; font-weight: 800; line-height: 1.25; }
+.newform fieldset { border: 1px solid var(--line); border-radius: var(--radius); box-shadow: var(--shadow); background: var(--card); padding: 0.9rem 1rem 1.1rem; margin: 0 0 1rem; min-width: 0; }
+.newform legend { float: left; width: 100%; padding: 0; margin: 0 0 0.25rem; font-size: 1.35rem; font-weight: 800; line-height: 1.25; text-align: center; }
 .newform legend + * { clear: both; }
+.step-art { width: 6.5rem; margin: 0 auto 0.4rem; }
+.newform .hint { margin: 0 0 0.35rem; }
 .field-error { color: var(--red); font-weight: 700; margin: 0.35rem 0 0; }
-.wizard-progress { font-weight: 700; color: var(--green-dark); margin: 0 0 0.5rem; font-size: 1.05rem; }
+.wizard-progress { display: flex; align-items: center; justify-content: center; gap: 0.7rem; min-height: 2rem; margin: 0 0 0.9rem; }
+.dot { width: 1rem; height: 1rem; border-radius: 50%; border: 3px solid #c9ad8f; background: #fff; flex: none; }
+.dot.done { background: var(--green); border-color: var(--green); }
+.dot.now { width: 1.5rem; height: 1.5rem; background: var(--terra); border-color: var(--terra); box-shadow: 0 0 0 5px #f6d3c3; }
 .wizard-nav { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 0.6rem; }
 .wizard-nav .btn { min-height: 4rem; font-size: min(1.2rem, 5.5vw); padding-left: 0.5rem; padding-right: 0.5rem; }
-.wizard-nav #next:only-child, .wizard-nav #back[hidden] + #next { grid-column: 1 / -1; }
-.preview { display: block; margin: 1rem auto 0; max-height: 50vh; border-radius: 12px; border: 2px solid var(--line); }
-.photo-status { margin: 0.75rem 0 0; font-weight: 600; min-height: 1.5rem; }
+.wizard-nav #back[hidden] + #next { grid-column: 1 / -1; }
+.preview { display: block; margin: 0.75rem auto 0; max-height: 45vh; border-radius: 18px; border: 1px solid var(--line); box-shadow: var(--shadow); }
+.photo-status { margin: 0.5rem 0 0; font-weight: 600; text-align: center; }
+.photo-status:empty { display: none; }
 .price-row { display: flex; align-items: center; gap: 0.6rem; }
 .price-row input { flex: 1 1 auto; min-width: 0; max-width: 11rem; }
 .rub { font-size: 1.15rem; font-weight: 700; flex: none; }
-.radios { display: grid; gap: 0.6rem; margin-top: 0.5rem; }
+.radios { display: grid; gap: 0.7rem; margin-top: 0.5rem; }
 .radio { margin: 0; font-weight: 400; position: relative; display: block; cursor: pointer; }
 .radio input { position: absolute; opacity: 0; width: 100%; height: 100%; margin: 0; cursor: pointer; }
-.radio-box { display: flex; align-items: center; gap: 0.9rem; min-height: 4.2rem; padding: 0.6rem 1rem; border: 3px solid var(--line); border-radius: var(--radius); background: #fff; }
-.radio-ico { font-size: 1.9rem; line-height: 1; }
-.radio-name { display: block; font-weight: 800; }
-.radio-hint { display: block; color: var(--muted); font-size: 0.95rem; }
+.radio-box { display: flex; align-items: center; gap: 0.9rem; min-height: 4.6rem; padding: 0.5rem 1rem; border: 3px solid var(--line); border-radius: var(--radius); background: #fff; }
+.radio-art { width: 3.6rem !important; flex: none; }
+.radio-name { font-weight: 800; font-size: min(1.3rem, 6.5vw); min-width: 0; }
 .radio input:checked + .radio-box { border-color: var(--green); background: var(--green-soft); box-shadow: inset 0 0 0 2px var(--green); }
 .radio input:focus-visible + .radio-box { outline: 4px solid var(--focus); outline-offset: 2px; }
-.review { margin: 0.5rem 0 0.75rem; }
-.review img { display: block; max-height: 40vh; margin: 0 auto 0.75rem; border-radius: 12px; border: 2px solid var(--line); }
+.review { margin: 0.25rem 0 0.75rem; }
+.review img { display: block; max-height: 40vh; margin: 0 auto 0.75rem; border-radius: 18px; border: 1px solid var(--line); }
 .review p { margin: 0 0 0.35rem; font-size: 1.1rem; }
-
-/* Готово */
-.done { text-align: center; margin: 1rem 0; }
-.done-ico { font-size: 3.5rem; line-height: 1; margin: 0; }
 
 /* Мои объявления */
 .mylist { list-style: none; margin: 0; padding: 0; }
 .myrow { display: flex; gap: 0.9rem; align-items: flex-start; }
-.my-img { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: 12px; flex: none; background: #e8e3d6; }
+.my-img { width: 5.5rem; height: 5.5rem; object-fit: cover; border-radius: 16px; flex: none; background: #f1e3cf; }
 .my-body { flex: 1; min-width: 0; }
 .my-title { font-size: 1.2rem; font-weight: 800; margin: 0; line-height: 1.25; }
 .my-meta { margin: 0 0 0.25rem; color: var(--muted); }
@@ -238,20 +248,19 @@ label.btn:focus-within { outline: 4px solid var(--focus); outline-offset: 2px; }
 .my-actions { display: flex; flex-wrap: wrap; gap: 0.5rem; }
 .my-actions .btn { min-height: 2.9rem; font-size: 1rem; padding: 0.4rem 1rem; }
 
-@media (prefers-reduced-motion: no-preference) { .btn, .tile { transition: background-color 0.12s; } }
-@media print { .top, .bottom, .homelink, .btn { display: none !important; } }
-
 /* Длинные слова без пробелов (их может написать кто угодно) не должны растягивать страницу. */
 h1, .lead, .lcard-title, .lcard-place, .descr, .swapfor, .where, .my-title, .my-meta, .review p, .loc-text, .loc-inline, .note { overflow-wrap: anywhere; }
 .lgrid > li, .lcard, .lcard-body, .mylist > li { min-width: 0; }
-.radio-box > span:last-child { min-width: 0; }
-.radio-name { font-size: min(1.2rem, 6vw); }
+
 @media (max-width: 420px) {
+  main { padding-left: 0.75rem; padding-right: 0.75rem; }
   .newform fieldset { padding-left: 0.7rem; padding-right: 0.7rem; }
-  .radio-box { gap: 0.6rem; padding: 0.6rem 0.7rem; }
-  .radio-ico { font-size: 1.6rem; }
+  .radio-box { gap: 0.6rem; padding: 0.5rem 0.7rem; }
   .card { padding: 0.8rem; }
+  .tiles { gap: 0.6rem; }
 }
+@media (prefers-reduced-motion: no-preference) { .btn, .tile { transition: background-color 0.12s, transform 0.08s; } }
+@media print { .top, .bottom, .homelink, .btn { display: none !important; } }
 
 .demo-note { margin: 2rem 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
 </style>
@@ -369,7 +378,17 @@ h1, .lead, .lcard-title, .lcard-place, .descr, .swapfor, .where, .my-title, .my-
       current = name;
       Object.keys(steps).forEach(function (k) { steps[k].hidden = k !== name; });
       var i = list.indexOf(name);
-      progress.textContent = 'Шаг ' + (i + 1) + ' из ' + list.length;
+      progress.textContent = '';
+      list.forEach(function (_, k) {
+        var dot = document.createElement('span');
+        dot.className = 'dot' + (k < i ? ' done' : k === i ? ' now' : '');
+        dot.setAttribute('aria-hidden', 'true');
+        progress.appendChild(dot);
+      });
+      var stepText = document.createElement('span');
+      stepText.className = 'vh';
+      stepText.textContent = 'Шаг ' + (i + 1) + ' из ' + list.length;
+      progress.appendChild(stepText);
       back.hidden = i === 0;
       next.hidden = name === 'review';
       if (name === 'review') fillReview();
@@ -458,7 +477,7 @@ h1, .lead, .lcard-title, .lcard-place, .descr, .swapfor, .where, .my-title, .my-
         preview.hidden = false;
         var loc = $('loc-inline');
         if (loc) loc.hidden = true;
-        photoStatus.textContent = 'Фотография готова. Если не нравится — сделайте другую.';
+        photoStatus.textContent = 'Фотография готова';
       }, function () {
         photoStatus.textContent = '';
         showError('Не получилось открыть эту фотографию. Пожалуйста, сделайте или выберите другую.');
@@ -555,12 +574,51 @@ h1, .lead, .lcard-title, .lcard-place, .descr, .swapfor, .where, .my-title, .my-
 })();
 </script>
 <script>
-"use strict";(()=>{var st=Object.freeze,Mt=Object.defineProperty;var it=(t,e)=>st(Mt(t,"raw",{value:st(e||t.slice())}));var V={Москва:["Центральный","Северный","Северо-Восточный","Восточный","Юго-Восточный","Южный","Юго-Западный","Западный","Северо-Западный","Зеленоград","Новомосковский","Троицкий"],"Санкт-Петербург":["Адмиралтейский","Василеостровский","Выборгский","Калининский","Кировский","Колпинский","Красногвардейский","Красносельский","Кронштадтский","Курортный","Московский","Невский","Петроградский","Петродворцовый","Приморский","Пушкинский","Фрунзенский","Центральный"],Новосибирск:["Дзержинский","Железнодорожный","Заельцовский","Калининский","Кировский","Ленинский","Октябрьский","Первомайский","Советский","Центральный"],Екатеринбург:["Академический","Верх-Исетский","Железнодорожный","Кировский","Ленинский","Октябрьский","Орджоникидзевский","Чкаловский"],Казань:["Авиастроительный","Вахитовский","Кировский","Московский","Ново-Савиновский","Приволжский","Советский"],"Нижний Новгород":["Автозаводский","Канавинский","Ленинский","Московский","Нижегородский","Приокский","Советский","Сормовский"],Челябинск:["Калининский","Курчатовский","Ленинский","Металлургический","Советский","Тракторозаводский","Центральный"],Самара:["Железнодорожный","Кировский","Красноглинский","Куйбышевский","Ленинский","Октябрьский","Промышленный","Самарский","Советский"],Омск:["Кировский","Ленинский","Октябрьский","Советский","Центральный"],"Ростов-на-Дону":["Ворошиловский","Железнодорожный","Кировский","Ленинский","Октябрьский","Первомайский","Пролетарский","Советский"],Уфа:["Дёмский","Калининский","Кировский","Ленинский","Октябрьский","Орджоникидзевский","Советский"],Красноярск:["Железнодорожный","Кировский","Ленинский","Октябрьский","Свердловский","Советский","Центральный"],Воронеж:["Железнодорожный","Коминтерновский","Левобережный","Ленинский","Советский","Центральный"],Пермь:["Дзержинский","Индустриальный","Кировский","Ленинский","Мотовилихинский","Орджоникидзевский","Свердловский"],Волгоград:["Ворошиловский","Дзержинский","Кировский","Красноармейский","Краснооктябрьский","Советский","Тракторозаводский","Центральный"],Краснодар:["Западный","Карасунский","Прикубанский","Центральный"]};function x(t){return String(t??"").toLowerCase().replaceAll("ё","е").replace(/[\s-]+/g," ").trim()}var It=new Set(["на","в","во","под","у","де","и"]);function at(t){let e=String(t??"").normalize("NFC").replace(/[^\p{L}\p{N} .\-]/gu," ").replace(/\s+/g," ").replace(/\s*-\s*/g,"-").replace(/^[\s.\-]+|[\s\-]+$/g,"");return e=Array.from(e).slice(0,40).join("").trim(),/\p{L}/u.test(e)?e.replace(/[^\s-]+/g,(s,a)=>{let i=s.toLowerCase();return a>0&&It.has(i)?i:i.charAt(0).toUpperCase()+i.slice(1)}):""}var z=Object.keys(V),Ct=new Map(z.map(t=>[x(t),{name:t,districts:V[t]}]));function A(t){return Ct.get(x(t))??null}function F(t){let e=at(t);return e?A(e)?.name??e:""}function E(t,e){let s=A(t);if(!s)return at(e);let a=x(e);return a?s.districts.find(i=>x(i)===a)??"":""}var q=["sell","swap","gift"],k=30,P={title:60,description:500,swapFor:100,maxPrice:1e6};function J(t,{multiline:e=!1}={}){let s=String(t??"").normalize("NFC").replace(/\r\n?/g,`
-`);return s=s.replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g," "),e?s=s.split(`
-`).map(a=>a.replace(/[ \u00A0]+/g," ").trim()).join(`
+"use strict";(()=>{var mt=Object.freeze,Wt=Object.defineProperty;var gt=(t,e)=>mt(Wt(t,"raw",{value:mt(e||t.slice())}));var lt={Москва:["Центральный","Северный","Северо-Восточный","Восточный","Юго-Восточный","Южный","Юго-Западный","Западный","Северо-Западный","Зеленоград","Новомосковский","Троицкий"],"Санкт-Петербург":["Адмиралтейский","Василеостровский","Выборгский","Калининский","Кировский","Колпинский","Красногвардейский","Красносельский","Кронштадтский","Курортный","Московский","Невский","Петроградский","Петродворцовый","Приморский","Пушкинский","Фрунзенский","Центральный"],Новосибирск:["Дзержинский","Железнодорожный","Заельцовский","Калининский","Кировский","Ленинский","Октябрьский","Первомайский","Советский","Центральный"],Екатеринбург:["Академический","Верх-Исетский","Железнодорожный","Кировский","Ленинский","Октябрьский","Орджоникидзевский","Чкаловский"],Казань:["Авиастроительный","Вахитовский","Кировский","Московский","Ново-Савиновский","Приволжский","Советский"],"Нижний Новгород":["Автозаводский","Канавинский","Ленинский","Московский","Нижегородский","Приокский","Советский","Сормовский"],Челябинск:["Калининский","Курчатовский","Ленинский","Металлургический","Советский","Тракторозаводский","Центральный"],Самара:["Железнодорожный","Кировский","Красноглинский","Куйбышевский","Ленинский","Октябрьский","Промышленный","Самарский","Советский"],Омск:["Кировский","Ленинский","Октябрьский","Советский","Центральный"],"Ростов-на-Дону":["Ворошиловский","Железнодорожный","Кировский","Ленинский","Октябрьский","Первомайский","Пролетарский","Советский"],Уфа:["Дёмский","Калининский","Кировский","Ленинский","Октябрьский","Орджоникидзевский","Советский"],Красноярск:["Железнодорожный","Кировский","Ленинский","Октябрьский","Свердловский","Советский","Центральный"],Воронеж:["Железнодорожный","Коминтерновский","Левобережный","Ленинский","Советский","Центральный"],Пермь:["Дзержинский","Индустриальный","Кировский","Ленинский","Мотовилихинский","Орджоникидзевский","Свердловский"],Волгоград:["Ворошиловский","Дзержинский","Кировский","Красноармейский","Краснооктябрьский","Советский","Тракторозаводский","Центральный"],Краснодар:["Западный","Карасунский","Прикубанский","Центральный"]};function M(t){return String(t??"").toLowerCase().replaceAll("ё","е").replace(/[\s-]+/g," ").trim()}var Gt=new Set(["на","в","во","под","у","де","и"]);function $t(t){let e=String(t??"").normalize("NFC").replace(/[^\p{L}\p{N} .\-]/gu," ").replace(/\s+/g," ").replace(/\s*-\s*/g,"-").replace(/^[\s.\-]+|[\s\-]+$/g,"");return e=Array.from(e).slice(0,40).join("").trim(),/\p{L}/u.test(e)?e.replace(/[^\s-]+/g,(i,r)=>{let s=i.toLowerCase();return r>0&&Gt.has(s)?s:s.charAt(0).toUpperCase()+s.slice(1)}):""}var X=Object.keys(lt),Yt=new Map(X.map(t=>[M(t),{name:t,districts:lt[t]}]));function z(t){return Yt.get(M(t))??null}function W(t){let e=$t(t);return e?z(e)?.name??e:""}function F(t,e){let i=z(t);if(!i)return $t(e);let r=M(e);return r?i.districts.find(s=>M(s)===r)??"":""}var Z=["sell","swap","gift"],E=30,P={title:60,description:500,swapFor:100,maxPrice:1e6};function ct(t,{multiline:e=!1}={}){let i=String(t??"").normalize("NFC").replace(/\r\n?/g,`
+`);return i=i.replace(/[\u0000-\u0009\u000B-\u001F\u007F-\u009F\u200B-\u200F\u202A-\u202E\u2060-\u2069\uFEFF]/g," "),e?i=i.split(`
+`).map(r=>r.replace(/[ \u00A0]+/g," ").trim()).join(`
 `).replace(/\n{3,}/g,`
 
-`):s=s.replace(/\s+/g," "),s.trim()}var U=t=>Array.from(t).length;function Dt(t){let e=String(t??"").replace(/\D/g,""),s;if(e.length===11&&(e[0]==="7"||e[0]==="8"))s=e.slice(1);else if(e.length===10&&!e.startsWith("89"))s=e;else return null;return!/^[3489]/.test(s)||/^(\d)\1{9}$/.test(s)?null:"+7"+s}function W(t){let e=/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(t??"");return e?`8 (${e[1]}) ${e[2]}-${e[3]}-${e[4]}`:String(t??"")}function Ft(t){let e=String(t??"").toLowerCase().replace(/[\s\u00A0]/g,"");return e=e.replace(/(рублей|рубля|рубль|руб\.?|р\.?|₽)$/u,""),e=e.replace(/[.,]0{1,2}$/,""),/^\d{1,9}$/.test(e)?Number(e):null}function G(t){return String(t).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" ₽"}function nt(t,{hasPhoto:e=!0}={}){let s={},a=t??{},i=q.includes(a.type)?a.type:"";i||(s.type="Выберите, что вы хотите сделать: продать, обменять или подарить."),e||(s.photo="Добавьте фотографию растения.");let c=J(a.title);U(c)<2?s.title="Напишите название растения, например: Фиалка.":U(c)>P.title&&(s.title=`Название слишком длинное. Напишите короче — до ${P.title} букв.`);let o=J(a.description,{multiline:!0});U(o)>P.description&&(s.description=`Описание слишком длинное. Сократите его до ${P.description} букв.`);let l=null,p="";i==="sell"?(l=Ft(a.price),l===null?s.price="Напишите цену цифрами, например: 150.":l===0?s.price="Цена не может быть ноль. Если хотите отдать бесплатно, вернитесь и выберите «Подарить».":l>P.maxPrice&&(s.price="Слишком большая цена. Проверьте, нет ли лишних цифр.")):i==="swap"&&(p=J(a.swap_for),U(p)>P.swapFor&&(s.swap_for=`Слишком длинно. Напишите короче — до ${P.swapFor} букв.`));let $=F(a.city),d="";$?A($)?(d=E($,a.district),d||(s.district="Выберите ваш район из списка.")):d=E($,a.district):s.city="Выберите ваш город.";let v=Dt(a.phone);return v||(s.phone="Напишите номер телефона полностью, например: 8 912 345-67-89."),{values:{type:i,title:c,description:o,price:l,swapFor:p,city:$,district:d,phone:v},errors:s}}var M=class{constructor(e){this.s=e}toString(){return this.s}},N=t=>new M(String(t));function Nt(t){return String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e])}function ct(t){return t instanceof M?t.s:Array.isArray(t)?t.map(ct).join(""):t==null||t===!1?"":Nt(t)}function r(t,...e){let s=t[0];for(let a=0;a<e.length;a++)s+=ct(e[a])+t[a+1];return new M(s)}var Ot={plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',swap:'<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'},j=t=>new M(`<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${Ot[t]}</svg>`),y=t=>{let e=new URLSearchParams;for(let[a,i]of Object.entries(t))i!=null&&i!==""&&e.set(a,i);let s=e.toString();return s?"?"+s:""},X={sell:{badge:"Продаю",listTitle:"Цветы на продажу",tab:"Продают",newTitle:"Продать растение"},swap:{badge:"Меняю",listTitle:"Цветы на обмен",tab:"Меняют",newTitle:"Обменять растение"},gift:{badge:"Отдаю бесплатно",listTitle:"Цветы бесплатно",tab:"Дарят",newTitle:"Подарить растение"}},Rt=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],rt=10800*1e3;function lt(t,e){let s=c=>Math.floor((c+rt)/864e5),a=s(e)-s(t);if(a<=0)return"сегодня";if(a===1)return"вчера";let i=new Date(t+rt);return`${i.getUTCDate()} ${Rt[i.getUTCMonth()]}`}function zt(t){return t.type==="sell"?G(t.price):t.type==="swap"?"Обмен":"Бесплатно"}var pt=t=>t.district?`${t.city}, ${t.district}`:t.city,ot;function w(t,{title:e,body:s,home:a=!1,noindex:i=!1}){let c=t.big?r`<a class="fontbtn" href="/font${y({size:"normal",next:t.path})}"><span aria-hidden="true">А−</span> Текст мельче</a>`:r`<a class="fontbtn" href="/font${y({size:"big",next:t.path})}"><span aria-hidden="true">А+</span> Текст крупнее</a>`;return r(ot||(ot=it([`<!doctype html>
+`):i=i.replace(/\s+/g," "),i.trim()}var Q=t=>Array.from(t).length;function Jt(t){let e=String(t??"").replace(/\D/g,""),i;if(e.length===11&&(e[0]==="7"||e[0]==="8"))i=e.slice(1);else if(e.length===10&&!e.startsWith("89"))i=e;else return null;return!/^[3489]/.test(i)||/^(\d)\1{9}$/.test(i)?null:"+7"+i}function tt(t){let e=/^\+7(\d{3})(\d{3})(\d{2})(\d{2})$/.exec(t??"");return e?`8 (${e[1]}) ${e[2]}-${e[3]}-${e[4]}`:String(t??"")}function Xt(t){let e=String(t??"").toLowerCase().replace(/[\s\u00A0]/g,"");return e=e.replace(/(рублей|рубля|рубль|руб\.?|р\.?|₽)$/u,""),e=e.replace(/[.,]0{1,2}$/,""),/^\d{1,9}$/.test(e)?Number(e):null}function et(t){return String(t).replace(/\B(?=(\d{3})+(?!\d))/g," ")+" ₽"}function wt(t,{hasPhoto:e=!0}={}){let i={},r=t??{},s=Z.includes(r.type)?r.type:"";s||(i.type="Выберите, что вы хотите сделать: продать, обменять или подарить."),e||(i.photo="Добавьте фотографию растения.");let l=ct(r.title);Q(l)<2?i.title="Напишите название растения, например: Фиалка.":Q(l)>P.title&&(i.title=`Название слишком длинное. Напишите короче — до ${P.title} букв.`);let n=ct(r.description,{multiline:!0});Q(n)>P.description&&(i.description=`Описание слишком длинное. Сократите его до ${P.description} букв.`);let c=null,d="";s==="sell"?(c=Xt(r.price),c===null?i.price="Напишите цену цифрами, например: 150.":c===0?i.price="Цена не может быть ноль. Если хотите отдать бесплатно, вернитесь и выберите «Подарить».":c>P.maxPrice&&(i.price="Слишком большая цена. Проверьте, нет ли лишних цифр.")):s==="swap"&&(d=ct(r.swap_for),Q(d)>P.swapFor&&(i.swap_for=`Слишком длинно. Напишите короче — до ${P.swapFor} букв.`));let $=W(r.city),h="";$?z($)?(h=F($,r.district),h||(i.district="Выберите ваш район из списка.")):h=F($,r.district):i.city="Выберите ваш город.";let k=Jt(r.phone);return k||(i.phone="Напишите номер телефона полностью, например: 8 912 345-67-89."),{values:{type:s,title:l,description:n,price:c,swapFor:d,city:$,district:h,phone:k},errors:i}}var x="#4a9a55",O="#2f7340",R="#c96a3d",L="#a04f2a",A="#f6b93b",B="#dc9518",I="#e8668f",Qt="#cc4875",Zt="#8d5fc9",T="#fff3dd",N="#5a3a26",it="#f3c7a3",st=t=>Number(t.toFixed(1)),bt=(t,e,i,r,s,l)=>Array.from({length:r},(n,c)=>{let d=c/r*2*Math.PI-Math.PI/2;return`<circle cx="${st(t+i*Math.cos(d))}" cy="${st(e+i*Math.sin(d))}" r="${l}" fill="${s}"/>`}).join(""),U=(t,e,i,r,s=A)=>bt(t,e,i,5,r,st(i*.74))+`<circle cx="${t}" cy="${e}" r="${st(i*.58)}" fill="${s}"/>`,pt={logo:`<circle cx="60" cy="60" r="58" fill="${T}"/>${U(60,60,24,I)}`,basket:`<path d="M34 62C34 18 86 18 86 62" fill="none" stroke="#a8652b" stroke-width="7" stroke-linecap="round"/>
+<path d="M42 62c-12-6-17-17-15-27 12 2 19 14 15 27z" fill="${x}"/><path d="M78 62c12-6 17-17 15-27-12 2-19 14-15 27z" fill="${x}"/><path d="M60 62c-7-11-5-24 0-31 5 7 7 20 0 31z" fill="${O}"/>
+${U(42,45,8,I)}${U(78,45,8,Zt)}${U(60,33,9,"#ffffff")}
+<path d="M26 64h68l-7 36a8 8 0 0 1-8 7H41a8 8 0 0 1-8-7z" fill="#e0a25a"/>
+<path d="M31 80h58M34 94h52M46 68l2 38M60 68v38M74 68l-2 38" fill="none" stroke="#c98838" stroke-width="4" stroke-linecap="round"/>
+<rect x="20" y="56" width="80" height="13" rx="6.5" fill="#a8652b"/>`,wallet:`<circle cx="44" cy="32" r="16" fill="${A}"/><circle cx="44" cy="32" r="9.5" fill="none" stroke="${B}" stroke-width="3"/>
+<circle cx="72" cy="26" r="13" fill="${A}"/><circle cx="72" cy="26" r="7.5" fill="none" stroke="${B}" stroke-width="3"/>
+<rect x="12" y="40" width="90" height="64" rx="14" fill="#b65a34"/>
+<path d="M12 56a16 16 0 0 1 16-16h58a16 16 0 0 1 16 16v6H12z" fill="#8f4324"/>
+<path d="M24 93h50" stroke="#8f4324" stroke-width="3" stroke-dasharray="6 6" stroke-linecap="round"/>
+<rect x="74" y="62" width="38" height="24" rx="12" fill="#e9a24a"/><circle cx="88" cy="74" r="5" fill="${T}"/>`,swap:`<path d="M50 30c6-8 14-8 20 0" fill="none" stroke="${L}" stroke-width="4" stroke-linecap="round"/><path d="M63 31h7v-7" fill="none" stroke="${L}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M70 42c-6 8-14 8-20 0" fill="none" stroke="${L}" stroke-width="4" stroke-linecap="round"/><path d="M57 41h-7v7" fill="none" stroke="${L}" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M34 54V34" stroke="${O}" stroke-width="5" stroke-linecap="round"/><path d="M34 50c-7 0-11-4-11-9 7 0 11 3 11 9z" fill="${x}"/>${U(34,26,7,I)}
+<path d="M86 54c-11-4-15-15-13-24 9 2 15 11 13 24z" fill="${x}"/><path d="M86 54c11-4 15-15 13-24-9 2-15 11-13 24z" fill="${x}"/><path d="M86 54c-6-11-4-24 0-31 4 7 6 20 0 31z" fill="${O}"/>
+<rect x="0" y="82" width="16" height="24" rx="3" fill="${I}"/><rect x="104" y="82" width="16" height="24" rx="3" fill="${A}"/>
+<rect x="10" y="85" width="46" height="17" rx="8.5" fill="${it}"/><rect x="64" y="85" width="46" height="17" rx="8.5" fill="${it}"/>
+<path d="M19 58h30l-4 23a4 4 0 0 1-4 3H27a4 4 0 0 1-4-3z" fill="${R}"/><rect x="16" y="51" width="36" height="10" rx="5" fill="${L}"/>
+<path d="M71 58h30l-4 23a4 4 0 0 1-4 3H79a4 4 0 0 1-4-3z" fill="${R}"/><rect x="68" y="51" width="36" height="10" rx="5" fill="${L}"/>
+<rect x="11" y="68" width="12" height="24" rx="6" fill="${it}"/><rect x="97" y="68" width="12" height="24" rx="6" fill="${it}"/>`,gift:`<ellipse cx="45" cy="31" rx="16" ry="10" transform="rotate(24 45 31)" fill="${A}"/><ellipse cx="75" cy="31" rx="16" ry="10" transform="rotate(-24 75 31)" fill="${A}"/>
+<ellipse cx="45" cy="31" rx="7" ry="4" transform="rotate(24 45 31)" fill="${B}"/><ellipse cx="75" cy="31" rx="7" ry="4" transform="rotate(-24 75 31)" fill="${B}"/>
+<rect x="24" y="56" width="72" height="52" rx="8" fill="${I}"/>
+<rect x="16" y="42" width="88" height="19" rx="7" fill="${Qt}"/>
+<rect x="53" y="42" width="14" height="66" fill="${A}"/>
+<circle cx="60" cy="39" r="8" fill="${B}"/>`,camera:`<rect x="40" y="24" width="40" height="20" rx="8" fill="#8f4324"/><rect x="18" y="31" width="16" height="10" rx="4" fill="#8f4324"/>
+<rect x="10" y="38" width="100" height="66" rx="15" fill="${R}"/>
+<rect x="84" y="47" width="16" height="10" rx="4" fill="${A}"/>
+<circle cx="60" cy="71" r="25" fill="${T}"/><circle cx="60" cy="71" r="17" fill="${N}"/><circle cx="53" cy="64" r="5" fill="#ffffff" opacity=".75"/>`,nametag:`<rect x="87" y="58" width="6" height="48" rx="3" fill="${N}"/>
+<rect x="70" y="38" width="42" height="26" rx="6" fill="${T}" stroke="${N}" stroke-width="3"/><path d="M78 47h26M78 55h17" stroke="${N}" stroke-width="3" stroke-linecap="round"/>
+<path d="M46 68V44" stroke="${O}" stroke-width="6" stroke-linecap="round"/><path d="M46 62c-10 0-15-6-15-13 10 0 15 5 15 13z" fill="${x}"/><path d="M46 58c9 0 13-5 13-11-9 0-13 4-13 11z" fill="${x}"/>
+${U(46,30,11,I)}
+<path d="M26 72h40l-5 30a5 5 0 0 1-5 4H36a5 5 0 0 1-5-4z" fill="${R}"/><rect x="22" y="63" width="48" height="12" rx="6" fill="${L}"/>`,pricetag:`<path d="M60 12l36 30v58a9 9 0 0 1-9 9H33a9 9 0 0 1-9-9V42z" fill="${A}"/>
+<circle cx="60" cy="37" r="7" fill="${T}"/>
+<path d="M60 37C66 14 92 6 104 20" fill="none" stroke="${N}" stroke-width="4" stroke-linecap="round"/>
+<path d="M52 96V58h13a10.5 10.5 0 0 1 0 21H44M44 88h19" fill="none" stroke="${N}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>`,phone:`<path d="M24 44a26 26 0 0 0 0 32M13 35a42 42 0 0 0 0 50M96 44a26 26 0 0 1 0 32M107 35a42 42 0 0 1 0 50" fill="none" stroke="${R}" stroke-width="5" stroke-linecap="round"/>
+<rect x="36" y="8" width="48" height="104" rx="12" fill="${N}"/><rect x="42" y="20" width="36" height="70" rx="4" fill="${T}"/><circle cx="60" cy="101" r="5" fill="${T}"/>
+<circle cx="60" cy="55" r="14" fill="${x}"/><path d="M53 50c0 8 5 13 13 13" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>`,done:`<path d="M60 118V96" stroke="${O}" stroke-width="6" stroke-linecap="round"/><path d="M60 112c-12 2-20-3-23-11 11-2 20 2 23 11z" fill="${x}"/><path d="M60 112c12 2 20-3 23-11-11-2-20 2-23 11z" fill="${x}"/>
+${bt(60,52,31,8,I,16)}<circle cx="60" cy="52" r="27" fill="${x}"/>
+<path d="M47 53l9 9 18-19" fill="none" stroke="#ffffff" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/>`,empty:`<circle cx="60" cy="27" r="16" fill="none" stroke="#d9b594" stroke-width="4" stroke-dasharray="5 8" stroke-linecap="round"/>
+<path d="M60 70V55" stroke="${O}" stroke-width="5" stroke-linecap="round"/><path d="M60 58c-9 0-13-5-13-11 9 0 13 4 13 11z" fill="${x}"/><path d="M60 58c9 0 13-5 13-11-9 0-13 4-13 11z" fill="${x}"/>
+<path d="M36 74h48l-6 29a6 6 0 0 1-6 5H48a6 6 0 0 1-6-5z" fill="${R}"/><rect x="31" y="65" width="58" height="13" rx="6.5" fill="${L}"/>`},ke=Object.keys(pt);function xt(t,e=""){if(!pt[t])throw new Error(`нет картинки «${t}»`);return`<svg class="art${e?" "+e:""}" viewBox="0 0 120 120" width="120" height="120" aria-hidden="true" focusable="false">${pt[t]}</svg>`}var C=class{constructor(e){this.s=e}toString(){return this.s}},G=t=>new C(String(t));function te(t){return String(t??"").replace(/[&<>"']/g,e=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[e])}function Mt(t){return t instanceof C?t.s:Array.isArray(t)?t.map(Mt).join(""):t==null||t===!1?"":te(t)}function a(t,...e){let i=t[0];for(let r=0;r<e.length;r++)i+=Mt(e[r])+t[r+1];return new C(i)}var ee={plus:'<path d="M12 5v14M5 12h14"/>',check:'<path d="M20 6 9 17l-5-5"/>',camera:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',eye:'<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',pin:'<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',list:'<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',user:'<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',heart:'<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',swap:'<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>'},j=(t,e)=>new C(xt(t,e)),w=t=>new C(`<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ee[t]}</svg>`),g=t=>{let e=new URLSearchParams;for(let[r,s]of Object.entries(t))s!=null&&s!==""&&e.set(r,s);let i=e.toString();return i?"?"+i:""},dt={sell:{badge:"Продаю",listTitle:"Цветы на продажу",tab:"Продают",newTitle:"Продать растение"},swap:{badge:"Меняю",listTitle:"Цветы на обмен",tab:"Меняют",newTitle:"Обменять растение"},gift:{badge:"Отдаю бесплатно",listTitle:"Цветы бесплатно",tab:"Дарят",newTitle:"Подарить растение"}},ie=["января","февраля","марта","апреля","мая","июня","июля","августа","сентября","октября","ноября","декабря"],vt=10800*1e3;function se(t,e){let i=l=>Math.floor((l+vt)/864e5),r=i(e)-i(t);if(r<=0)return"сегодня";if(r===1)return"вчера";let s=new Date(t+vt);return`${s.getUTCDate()} ${ie[s.getUTCMonth()]}`}function re(t){return t.type==="sell"?et(t.price):t.type==="swap"?"Обмен":"Бесплатно"}var Pt=t=>t.district?`${t.city}, ${t.district}`:t.city,kt;function v(t,{title:e,body:i,home:r=!1,noindex:s=!1}){let l=t.big?a`<a class="fontbtn" href="/font${g({size:"normal",next:t.path})}" aria-label="Текст мельче" title="Текст мельче">А−</a>`:a`<a class="fontbtn" href="/font${g({size:"big",next:t.path})}" aria-label="Текст крупнее" title="Текст крупнее">А+</a>`;return a(kt||(kt=gt([`<!doctype html>
 <html lang="ru"`,`>
 <head>
 <meta charset="utf-8">
@@ -574,7 +632,7 @@ h1, .lead, .lcard-title, .lcard-place, .descr, .swapfor, .where, .my-title, .my-
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
 <header class="top">
-  <a class="brand" href="/"><span aria-hidden="true">🌸</span> Цветы по соседству</a>
+  <a class="brand" href="/">`,`<span>Цветы по соседству</span></a>
   `,`
 </header>
 <main id="main">
@@ -588,262 +646,247 @@ h1, .lead, .lcard-title, .lcard-place, .descr, .swapfor, .where, .my-title, .my-
 </footer>
 </body>
 </html>
-`])),t.big?N(' class="big"'):"",e?`${e} — Цветы по соседству`:"Цветы по соседству — купить, продать, обменять и подарить растения",i?N('<meta name="robots" content="noindex">'):"",t.assetVersion,t.assetVersion,c,a?"":r`<p class="homelink"><a class="btn ghost" href="/"><span aria-hidden="true">←</span> На главную</a></p>`,s).toString()}function dt(t,e){return t.city?r`<section class="loc" aria-label="Ваш город">
-    <p class="loc-text"><span aria-hidden="true">📍</span> Ваш город: <strong>${t.city}</strong>${t.district?r`, район: <strong>${t.district}</strong>`:r`, <strong>все районы</strong>`}</p>
-    <a class="btn secondary" href="/city${y({next:e})}">Изменить город или район</a>
-  </section>`:r`<section class="loc" aria-label="Ваш город">
+`])),t.big?G(' class="big"'):"",e?`${e} — Цветы по соседству`:"Цветы по соседству — купить, продать, обменять и подарить растения",s?G('<meta name="robots" content="noindex">'):"",t.assetVersion,t.assetVersion,j("logo","brand-logo"),l,r?"":a`<p class="homelink"><a class="btn ghost" href="/"><span aria-hidden="true">←</span> На главную</a></p>`,i).toString()}function St(t,e){return t.city?a`<section class="loc" aria-label="Ваш город">
+    <p class="loc-text">Ваш город: <strong>${t.city}</strong>${t.district?a`, район: <strong>${t.district}</strong>`:a`, <strong>все районы</strong>`}</p>
+    <a class="btn secondary" href="/city${g({next:e})}">Изменить город или район</a>
+  </section>`:a`<section class="loc" aria-label="Ваш город">
       <p class="loc-text">Город не выбран — показываем объявления из всех городов.</p>
-      <a class="btn secondary" href="/city${y({next:e})}"><span aria-hidden="true">📍</span> Выбрать город и район</a>
-    </section>`}function ut(t){let e=r`
+      <a class="btn secondary" href="/city${g({next:e})}">${w("pin")} Выбрать город и район</a>
+    </section>`}function _t(t){let e=(r,s,l,n)=>a`<a class="tile ${r}" href="${s}">${j(l,"tile-art")}<span class="tile-name">${n}</span></a>`,i=a`
 <h1 class="home-title">Что вы хотите сделать?</h1>
 <nav class="tiles" aria-label="Главные действия">
-  <a class="tile tile-buy" href="/list?type=sell">
-    <span class="tile-ico" aria-hidden="true">🛒</span>
-    <span class="tile-text"><span class="tile-name">Купить цветы</span><span class="tile-hint">Посмотреть, что продают рядом</span></span>
-  </a>
-  <a class="tile tile-sell" href="/new?type=sell">
-    <span class="tile-ico" aria-hidden="true">💰</span>
-    <span class="tile-text"><span class="tile-name">Продать цветы</span><span class="tile-hint">Разместить объявление о продаже</span></span>
-  </a>
-  <a class="tile tile-swap" href="/exchange">
-    <span class="tile-ico" aria-hidden="true">🔄</span>
-    <span class="tile-text"><span class="tile-name">Обменяться цветами</span><span class="tile-hint">Посмотреть обмен или предложить свой цветок</span></span>
-  </a>
-  <a class="tile tile-gift" href="/new?type=gift">
-    <span class="tile-ico" aria-hidden="true">🎁</span>
-    <span class="tile-text"><span class="tile-name">Отдать бесплатно</span><span class="tile-hint">Подарить растение в добрые руки</span></span>
-  </a>
+  ${e("tile-buy","/list?type=sell","basket","Купить цветы")}
+  ${e("tile-sell","/new?type=sell","wallet","Продать цветы")}
+  ${e("tile-swap","/exchange","swap","Обменяться цветами")}
+  ${e("tile-gift","/new?type=gift","gift","Отдать бесплатно")}
 </nav>
-${dt(t,"/")}
-<p class="lead about">На этом сайте продают, меняют и дарят комнатные и садовые растения люди, которые живут рядом с вами.</p>
+${St(t,"/")}
 <section class="more" aria-label="Ещё">
-  <a class="btn secondary" href="/list?type=gift"><span aria-hidden="true">🌱</span> Взять цветы бесплатно</a>
-  <a class="btn secondary" href="/list"><span aria-hidden="true">📋</span> Все объявления</a>
-  <a class="btn secondary" href="/my"><span aria-hidden="true">👤</span> Мои объявления</a>
-  <a class="btn secondary" href="/help"><span aria-hidden="true">❓</span> Как пользоваться сайтом</a>
-</section>`;return w(t,{title:"",body:e,home:!0})}function ht(t){let e=r`
-<h1>Обмен цветами</h1>
-<p class="lead">Выберите, что вы хотите сделать.</p>
+  <a class="btn secondary" href="/list?type=gift">${w("heart")} Взять цветы бесплатно</a>
+  <a class="btn secondary" href="/list">${w("list")} Все объявления</a>
+  <a class="btn secondary" href="/my">${w("user")} Мои объявления</a>
+  <a class="btn secondary" href="/help">${w("help")} Как пользоваться сайтом</a>
+</section>`;return v(t,{title:"",body:i,home:!0})}function jt(t){let e=a`
+<div class="hero">${j("swap","hero-art")}<h1>Обмен цветами</h1></div>
 <div class="stack">
-  <a class="btn primary big" href="/list?type=swap">${j("eye")} Посмотреть, что предлагают на обмен</a>
-  <a class="btn primary big" href="/new?type=swap">${j("swap")} Предложить своё растение на обмен</a>
-</div>`;return w(t,{title:"Обмен цветами",body:e})}function ft(t,{cities:e,extraCities:s,next:a,error:i,forPosting:c}){let o=p=>`/city/set${y({city:p,next:a})}`,l=r`
+  <a class="btn primary big" href="/list?type=swap">${w("eye")} Посмотреть, что предлагают на обмен</a>
+  <a class="btn primary big" href="/new?type=swap">${w("swap")} Предложить своё растение на обмен</a>
+</div>`;return v(t,{title:"Обмен цветами",body:e})}function At(t,{cities:e,extraCities:i,next:r,error:s,forPosting:l}){let n=d=>`/city/set${g({city:d,next:r})}`,c=a`
 <h1>Выберите ваш город</h1>
-${i?r`<p class="alert" role="alert">${i}</p>`:""}
+${s?a`<p class="alert" role="alert">${s}</p>`:""}
 <ul class="choices">
-  ${e.map(p=>r`<li><a class="btn choice" href="${o(p)}">${p}</a></li>`)}
-  ${s.map(p=>r`<li><a class="btn choice" href="${o(p)}">${p}</a></li>`)}
+  ${e.map(d=>a`<li><a class="btn choice" href="${n(d)}">${d}</a></li>`)}
+  ${i.map(d=>a`<li><a class="btn choice" href="${n(d)}">${d}</a></li>`)}
 </ul>
 <form class="card" method="get" action="/city/set">
   <h2>Моего города нет в списке</h2>
   <label for="custom-city">Напишите название вашего города или посёлка</label>
   <input id="custom-city" name="city" type="text" maxlength="40" autocomplete="address-level2" required>
-  <input type="hidden" name="next" value="${a}">
+  <input type="hidden" name="next" value="${r}">
   <button class="btn primary" type="submit">Выбрать этот город</button>
 </form>
-${c?"":r`<p><a class="btn secondary" href="/city/set${y({all:1,next:a})}">Показывать объявления из всех городов</a></p>`}`;return w(t,{title:"Выбор города",body:l,noindex:!0})}function mt(t,{districts:e,next:s,forPosting:a}){let i=o=>`/district/set${y({d:o,next:s})}`,c=e?r`
+${l?"":a`<p><a class="btn secondary" href="/city/set${g({all:1,next:r})}">Показывать объявления из всех городов</a></p>`}`;return v(t,{title:"Выбор города",body:c,noindex:!0})}function zt(t,{districts:e,next:i,forPosting:r}){let s=n=>`/district/set${g({d:n,next:i})}`,l=e?a`
 <h1>Выберите ваш район</h1>
 <p class="lead">Город: <strong>${t.city}</strong></p>
 <ul class="choices">
-  ${a?"":r`<li><a class="btn choice strong" href="/district/set${y({all:1,next:s})}">Весь город (все районы)</a></li>`}
-  ${e.map(o=>r`<li><a class="btn choice" href="${i(o)}">${o}</a></li>`)}
+  ${r?"":a`<li><a class="btn choice strong" href="/district/set${g({all:1,next:i})}">Весь город (все районы)</a></li>`}
+  ${e.map(n=>a`<li><a class="btn choice" href="${s(n)}">${n}</a></li>`)}
 </ul>
-<p><a class="btn ghost" href="/city${y({next:s})}"><span aria-hidden="true">←</span> Выбрать другой город</a></p>`:r`
+<p><a class="btn ghost" href="/city${g({next:i})}"><span aria-hidden="true">←</span> Выбрать другой город</a></p>`:a`
 <h1>Ваш район</h1>
 <p class="lead">Город: <strong>${t.city}</strong></p>
 <form class="card" method="get" action="/district/set">
   <label for="custom-district">Напишите ваш район или улицу. Можно не заполнять.</label>
   <input id="custom-district" name="d" type="text" maxlength="40" value="${t.district}">
-  <input type="hidden" name="next" value="${s}">
+  <input type="hidden" name="next" value="${i}">
   <button class="btn primary" type="submit">Готово</button>
 </form>
-<p><a class="btn ghost" href="/city${y({next:s})}"><span aria-hidden="true">←</span> Выбрать другой город</a></p>`;return w(t,{title:"Выбор района",body:c,noindex:!0})}function Ut(t,e){return r`<li>
+<p><a class="btn ghost" href="/city${g({next:i})}"><span aria-hidden="true">←</span> Выбрать другой город</a></p>`;return v(t,{title:"Выбор района",body:l,noindex:!0})}function ae(t,e){let i=e.district?"":e.city?t.district:Pt(t);return a`<li>
   <a class="lcard" href="/l/${t.id}">
     <img class="lcard-img" src="/uploads/${t.photo}_s.jpg" alt="" width="480" height="480" loading="lazy">
     <span class="lcard-body">
       <span class="lcard-title">${t.title}</span>
-      <span class="lcard-price price-${t.type}">${zt(t)}</span>
-      <span class="lcard-place">${pt(t)}</span>
-      <span class="lcard-date">Размещено ${lt(t.created_at,e)}</span>
+      <span class="lcard-price price-${t.type}">${re(t)}</span>
     </span>
+    ${i?a`<span class="lcard-place">${i}</span>`:""}
   </a>
-</li>`}function gt(t,{type:e,items:s,page:a,hasNext:i,now:c}){let o=e?X[e].listTitle:"Все объявления",l=f=>`/list${y({type:e,page:f>1?f:void 0})}`,p=[["","Все"],["sell","Продают"],["swap","Меняют"],["gift","Дарят"]],$=`/new${y({type:e})}`,d="";if(!s.length){let f=e?{sell:"о продаже",swap:"об обмене",gift:"о цветах бесплатно"}[e]:"";d=r`<div class="card empty">
-      <p><strong>${a>1?"Больше объявлений нет.":`Здесь пока нет объявлений ${f}.`}</strong></p>
-      ${t.city&&t.district?r`<p><a class="btn primary" href="/district/set${y({all:1,next:l(1)})}">Показать весь город ${t.city}</a></p>`:""}
-      ${t.city&&!t.district?r`<p><a class="btn primary" href="/city/set${y({all:1,next:l(1)})}">Показать объявления из всех городов</a></p>`:""}
-      <p>Вы можете первым разместить своё объявление.</p>
-    </div>`}let v=r`
-<h1>${o}</h1>
-${dt(t,l(1))}
+</li>`}function Lt(t,{type:e,items:i,page:r,hasNext:s,now:l}){let n=e?dt[e].listTitle:"Все объявления",c=m=>`/list${g({type:e,page:m>1?m:void 0})}`,d=[["","Все"],["sell","Продают"],["swap","Меняют"],["gift","Дарят"]],$=`/new${g({type:e})}`,h="";i.length||(h=a`<div class="empty">
+      ${j("empty","empty-art")}
+      <p class="empty-title">${r>1?"Больше объявлений нет":"Пока пусто"}</p>
+      ${t.city&&t.district?a`<p><a class="btn primary" href="/district/set${g({all:1,next:c(1)})}">Показать весь город ${t.city}</a></p>`:""}
+      ${t.city&&!t.district?a`<p><a class="btn primary" href="/city/set${g({all:1,next:c(1)})}">Показать объявления из всех городов</a></p>`:""}
+    </div>`);let k=a`
+<h1>${n}</h1>
+${St(t,c(1))}
 <nav class="tabs" aria-label="Какие объявления показывать">
-  ${p.map(([f,g])=>r`<a class="tab${f===(e||"")?" on":""}" href="/list${y({type:f})}"${f===(e||"")?N(' aria-current="page"'):""}>${g}</a>`)}
+  ${d.map(([m,u])=>a`<a class="tab${m===(e||"")?" on":""}" href="/list${g({type:m})}"${m===(e||"")?G(' aria-current="page"'):""}>${u}</a>`)}
 </nav>
-${d}
-${s.length?r`<ul class="lgrid">${s.map(f=>Ut(f,c))}</ul>`:""}
-${a>1||i?r`<nav class="pager" aria-label="Страницы">
-  ${a>1?r`<a class="btn secondary" href="${l(a-1)}"><span aria-hidden="true">←</span> Назад</a>`:r`<span></span>`}
-  <span class="pager-n">Страница ${a}</span>
-  ${i?r`<a class="btn primary" href="${l(a+1)}">Дальше <span aria-hidden="true">→</span></a>`:r`<span></span>`}
+${h}
+${i.length?a`<ul class="lgrid">${i.map(m=>ae(m,t))}</ul>`:""}
+${r>1||s?a`<nav class="pager" aria-label="Страницы">
+  ${r>1?a`<a class="btn secondary" href="${c(r-1)}"><span aria-hidden="true">←</span> Назад</a>`:a`<span></span>`}
+  <span class="pager-n">Страница ${r}</span>
+  ${s?a`<a class="btn primary" href="${c(r+1)}">Дальше <span aria-hidden="true">→</span></a>`:a`<span></span>`}
 </nav>`:""}
-<p class="after"><a class="btn secondary" href="${$}">${j("plus")} Разместить своё объявление</a></p>`;return w(t,{title:o,body:v})}function Q(t,{l:e,now:s,isOwner:a,showPhone:i,reported:c,phoneLimited:o}){let l;e.type==="sell"?l=r`<p class="terms price-sell">${G(e.price)}</p>`:e.type==="swap"?l=r`<p class="terms price-swap">Обмен</p><p class="swapfor"><strong>На что меняю:</strong> ${e.swap_for||"по договорённости"}</p>`:l=r`<p class="terms price-gift">Отдаю бесплатно</p>`;let p;i?p=r`<section class="card contact" id="phone" aria-label="Телефон">
+<p class="after"><a class="btn secondary" href="${$}">${w("plus")} Разместить своё объявление</a></p>`;return v(t,{title:n,body:k})}function ht(t,{l:e,now:i,isOwner:r,showPhone:s,reported:l,phoneLimited:n}){let c;e.type==="sell"?c=a`<p class="terms price-sell">${et(e.price)}</p>`:e.type==="swap"?c=a`<p class="terms price-swap">Обмен</p><p class="swapfor"><strong>На что меняю:</strong> ${e.swap_for||"по договорённости"}</p>`:c=a`<p class="terms price-gift">Отдаю бесплатно</p>`;let d;s?d=a`<section class="card contact" id="phone" aria-label="Телефон">
       <p class="phone-label">Телефон хозяина растения:</p>
-      <p class="phone-number">${W(e.phone)}</p>
-      <a class="btn primary big" href="tel:${e.phone}">${j("phone")} Позвонить</a>
+      <p class="phone-number">${tt(e.phone)}</p>
+      <a class="btn primary big" href="tel:${e.phone}">${w("phone")} Позвонить</a>
       <p class="tip"><strong>Будьте осторожны:</strong> не переводите деньги заранее. Платите только при встрече, когда увидите растение.</p>
-    </section>`:p=r`<section class="card contact" id="phone" aria-label="Телефон">
-      ${o?r`<p class="alert" role="alert">Вы посмотрели слишком много телефонов подряд. Подождите немного и попробуйте ещё раз.</p>`:""}
+    </section>`:d=a`<section class="card contact" id="phone" aria-label="Телефон">
+      ${n?a`<p class="alert" role="alert">Вы посмотрели слишком много телефонов подряд. Подождите немного и попробуйте ещё раз.</p>`:""}
       <form method="post" action="/l/${e.id}/phone">
-        <button class="btn primary big" type="submit">${j("phone")} Показать телефон</button>
+        <button class="btn primary big" type="submit">${w("phone")} Показать телефон</button>
       </form>
-      <p class="tip">Нажмите кнопку, чтобы увидеть номер и позвонить хозяину растения.</p>
-    </section>`;let $=r`
+    </section>`;let $=a`
 <article class="listing">
   <a class="photo" href="/uploads/${e.photo}.jpg"><img src="/uploads/${e.photo}.jpg" alt="Фотография: ${e.title}"></a>
   <h1>${e.title}</h1>
-  ${l}
-  ${e.description?r`<p class="descr">${e.description}</p>`:""}
-  <p class="where"><span aria-hidden="true">📍</span> ${pt(e)}</p>
-  <p class="when">Размещено ${lt(e.created_at,s)}</p>
+  ${c}
+  ${e.description?a`<p class="descr">${e.description}</p>`:""}
+  <p class="where">${w("pin")} ${Pt(e)}</p>
+  <p class="when">Размещено ${se(e.created_at,i)}</p>
 </article>
-${a?r`<section class="card">
+${r?a`<section class="card">
         <p><strong>Это ваше объявление.</strong></p>
         <a class="btn secondary" href="/my/${e.id}/remove">Убрать объявление</a>
-      </section>`:p}
-${a?"":c?r`<p class="note" role="status">Спасибо. Мы проверим это объявление.</p>`:r`<form class="report" method="post" action="/l/${e.id}/report">
+      </section>`:d}
+${r?"":l?a`<p class="note" role="status">Спасибо. Мы проверим это объявление.</p>`:a`<form class="report" method="post" action="/l/${e.id}/report">
         <button class="linkbtn" type="submit">Пожаловаться на объявление</button>
       </form>`}
-<p class="after"><a class="btn secondary" href="/list${y({type:e.type})}"><span aria-hidden="true">←</span> К другим объявлениям</a></p>`;return w(t,{title:e.title,body:$,noindex:i})}function yt(t){let e=r`
-<h1>Этого объявления уже нет</h1>
-<p class="lead">Хозяин убрал его, или закончился срок размещения.</p>
-<p><a class="btn primary" href="/list">Посмотреть другие объявления</a></p>`;return w(t,{title:"Объявления уже нет",body:e,noindex:!0})}var qt=["photo","title","description","type","price","swap_for","city","district","phone"];function $t(t,{preset:e,values:s={},errors:a={},districts:i,nonce:c,formError:o}){let l=s,p=l.type||e||"",$=qt.filter(n=>a[n]).map(n=>a[n]),d=n=>a[n]?r`<p class="field-error" id="err-${n}">${a[n]}</p>`:"",v=e?X[e].newTitle:"Новое объявление",f=(n,h,m,u)=>r`<label class="radio">
-      <input type="radio" name="type" value="${n}"${p===n?N(" checked"):""} required>
-      <span class="radio-box"><span class="radio-ico" aria-hidden="true">${h}</span><span><span class="radio-name">${m}</span><span class="radio-hint">${u}</span></span></span>
-    </label>`,g=r`
-<h1>${v}</h1>
-<p class="loc-inline" id="loc-inline"><span aria-hidden="true">📍</span> Ваш город: <strong>${t.city}</strong>. <a href="/city${y({next:t.path})}">Изменить город</a></p>
-${o?r`<p class="alert" role="alert">${o}</p>`:""}
-${$.length?r`<div class="alert" role="alert"><p><strong>Пожалуйста, поправьте:</strong></p><ul>${$.map(n=>r`<li>${n}</li>`)}</ul>${a.photo?"":r`<p>И выберите фотографию ещё раз.</p>`}</div>`:""}
+<p class="after"><a class="btn secondary" href="/list${g({type:e.type})}"><span aria-hidden="true">←</span> К другим объявлениям</a></p>`;return v(t,{title:e.title,body:$,noindex:s})}function Et(t){let e=a`
+<div class="hero">${j("empty","hero-art")}<h1>Этого объявления уже нет</h1></div>
+<p><a class="btn primary big" href="/list">Посмотреть другие объявления</a></p>`;return v(t,{title:"Объявления уже нет",body:e,noindex:!0})}var ne=["photo","title","description","type","price","swap_for","city","district","phone"];function It(t,{preset:e,values:i={},errors:r={},districts:s,nonce:l,formError:n}){let c=i,d=c.type||e||"",$=ne.filter(p=>r[p]).map(p=>r[p]),h=p=>r[p]?a`<p class="field-error" id="err-${p}">${r[p]}</p>`:"",k=e?dt[e].newTitle:"Новое объявление",m=(p,y,f)=>a`<label class="radio">
+      <input type="radio" name="type" value="${p}"${d===p?G(" checked"):""} required>
+      <span class="radio-box">${j(y,"radio-art")}<span class="radio-name">${f}</span></span>
+    </label>`,u=p=>a`<div class="step-art">${j(p)}</div>`,o=a`
+<h1>${k}</h1>
+<p class="loc-inline" id="loc-inline">Ваш город: <strong>${t.city}</strong>. <a href="/city${g({next:t.path})}">Изменить город</a></p>
+${n?a`<p class="alert" role="alert">${n}</p>`:""}
+${$.length?a`<div class="alert" role="alert"><p><strong>Пожалуйста, поправьте:</strong></p><ul>${$.map(p=>a`<li>${p}</li>`)}</ul>${r.photo?"":a`<p>И выберите фотографию ещё раз.</p>`}</div>`:""}
 <p class="wizard-progress js-only" id="progress" aria-live="polite"></p>
 <div class="alert js-only" id="step-error" role="alert" hidden></div>
 <form id="new-form" class="newform" method="post" action="/new" enctype="multipart/form-data" data-preset="${e||""}">
-  <input type="hidden" name="nonce" value="${c}">
+  <input type="hidden" name="nonce" value="${l}">
   <input type="hidden" name="city" value="${t.city}">
 
   <fieldset class="step" data-step="photo">
     <legend>Фотография растения</legend>
-    <p class="hint">Сфотографируйте растение или выберите готовую фотографию.</p>
+    ${u("camera")}
     <div class="js-only stack">
-      <label class="btn primary big" for="photo-cam">${j("camera")} Сделать фотографию</label>
+      <label class="btn primary big" for="photo-cam">${w("camera")} Сделать фотографию</label>
       <input class="vh" id="photo-cam" type="file" accept="image/*" capture="environment" tabindex="-1">
-      <label class="btn secondary big" for="photo">${j("image")} Выбрать готовую фотографию</label>
+      <label class="btn secondary big" for="photo">${w("image")} Выбрать готовую фотографию</label>
     </div>
     <label class="no-js-only" for="photo">Выберите фотографию:</label>
     <input class="file" id="photo" name="photo" type="file" accept="image/*" required>
     <p class="photo-status js-only" id="photo-status" role="status"></p>
     <img class="preview js-only" id="preview" alt="Ваша фотография растения" hidden>
-    ${d("photo")}
+    ${h("photo")}
   </fieldset>
 
   <fieldset class="step" data-step="title">
     <legend>Название растения</legend>
+    ${u("nametag")}
     <label for="title">Как называется растение?</label>
-    <p class="hint" id="title-hint">Например: Фиалка, Герань, Рассада помидоров.</p>
-    <input id="title" name="title" type="text" maxlength="${P.title}" value="${l.title??""}" aria-describedby="title-hint" autocomplete="off" required>
-    ${d("title")}
-    <label for="description">Расскажите о растении. Можно не заполнять.</label>
-    <p class="hint" id="descr-hint">Например: цветёт розовыми цветами, возраст два года.</p>
-    <textarea id="description" name="description" rows="3" maxlength="${P.description}" aria-describedby="descr-hint">${l.description??""}</textarea>
-    ${d("description")}
+    <p class="hint" id="title-hint">Например: Фиалка</p>
+    <input id="title" name="title" type="text" maxlength="${P.title}" value="${c.title??""}" aria-describedby="title-hint" autocomplete="off" required>
+    ${h("title")}
+    <label for="description">Описание — можно не заполнять</label>
+    <textarea id="description" name="description" rows="2" maxlength="${P.description}">${c.description??""}</textarea>
+    ${h("description")}
   </fieldset>
 
   <fieldset class="step" data-step="type">
     <legend>Что вы хотите сделать?</legend>
     <div class="radios">
-      ${f("sell","💰","Продать","За деньги")}
-      ${f("swap","🔄","Обменять","На другое растение")}
-      ${f("gift","🎁","Подарить","Отдать бесплатно")}
+      ${m("sell","wallet","Продать")}
+      ${m("swap","swap","Обменять")}
+      ${m("gift","gift","Подарить")}
     </div>
-    ${d("type")}
+    ${h("type")}
   </fieldset>
 
   <fieldset class="step" data-step="price">
     <legend>Цена</legend>
-    <label for="price">Сколько рублей вы хотите за растение?</label>
-    <p class="hint" id="price-hint">Напишите только цифры, например: 150. <span class="no-js-only">Заполняйте, только если продаёте.</span></p>
-    <div class="price-row"><input id="price" name="price" type="text" inputmode="numeric" maxlength="12" value="${l.price??""}" aria-describedby="price-hint" autocomplete="off"><span class="rub">рублей</span></div>
-    ${d("price")}
+    ${u("pricetag")}
+    <label for="price">Цена в рублях</label>
+    <p class="hint" id="price-hint">Только цифры, например: 150<span class="no-js-only">. Заполняйте, если продаёте.</span></p>
+    <div class="price-row"><input id="price" name="price" type="text" inputmode="numeric" maxlength="12" value="${c.price??""}" aria-describedby="price-hint" autocomplete="off"><span class="rub">рублей</span></div>
+    ${h("price")}
   </fieldset>
 
   <fieldset class="step" data-step="swap">
     <legend>Условия обмена</legend>
-    <label for="swap_for">На что вы хотите обменять? Можно не заполнять.</label>
-    <p class="hint" id="swap-hint">Например: на фикус или на любое цветущее растение. <span class="no-js-only">Заполняйте, только если меняете.</span></p>
-    <input id="swap_for" name="swap_for" type="text" maxlength="${P.swapFor}" value="${l.swap_for??""}" aria-describedby="swap-hint" autocomplete="off">
-    ${d("swap_for")}
+    ${u("swap")}
+    <label for="swap_for">На что хотите обменять?</label>
+    <p class="hint" id="swap-hint">Можно не заполнять<span class="no-js-only">. Заполняйте, если меняете.</span></p>
+    <input id="swap_for" name="swap_for" type="text" maxlength="${P.swapFor}" value="${c.swap_for??""}" aria-describedby="swap-hint" autocomplete="off">
+    ${h("swap_for")}
   </fieldset>
 
   <fieldset class="step" data-step="contact">
     <legend>Район и телефон</legend>
-    ${i?r`<label for="district">Ваш район</label>
+    ${u("phone")}
+    ${s?a`<label for="district">Ваш район</label>
     <select id="district" name="district" required>
       <option value="">— Выберите район —</option>
-      ${i.map(n=>r`<option value="${n}"${(l.district??t.district)===n?N(" selected"):""}>${n}</option>`)}
-    </select>`:r`<label for="district">Ваш район или улица. Можно не заполнять.</label>
-    <input id="district" name="district" type="text" maxlength="40" value="${l.district??t.district}">`}
-    ${d("district")}
+      ${s.map(p=>a`<option value="${p}"${(c.district??t.district)===p?G(" selected"):""}>${p}</option>`)}
+    </select>`:a`<label for="district">Ваш район — можно не заполнять</label>
+    <input id="district" name="district" type="text" maxlength="40" value="${c.district??t.district}">`}
+    ${h("district")}
     <label for="phone">Ваш телефон</label>
-    <p class="hint" id="phone-hint">По нему вам позвонят. Например: 8 912 345-67-89.</p>
-    <input id="phone" name="phone" type="tel" inputmode="tel" maxlength="24" value="${l.phone??""}" aria-describedby="phone-hint" autocomplete="tel" required>
-    ${d("phone")}
+    <p class="hint" id="phone-hint">Например: 8 912 345-67-89</p>
+    <input id="phone" name="phone" type="tel" inputmode="tel" maxlength="24" value="${c.phone??""}" aria-describedby="phone-hint" autocomplete="tel" required>
+    ${h("phone")}
   </fieldset>
 
   <fieldset class="step" data-step="review">
-    <legend>Проверьте и опубликуйте</legend>
+    <legend>Всё верно?</legend>
     <div class="review js-only" id="review"></div>
-    <p class="hint">Ваш телефон увидят посетители сайта, чтобы позвонить вам. Объявление будет на сайте ${k} дней.</p>
-    <button class="btn primary big" id="publish" type="submit">${j("check")} Опубликовать</button>
+    <p class="hint">Ваш телефон увидят посетители сайта.</p>
+    <button class="btn primary big" id="publish" type="submit">${w("check")} Опубликовать</button>
   </fieldset>
 
   <div class="wizard-nav js-only">
     <button class="btn secondary" id="back" type="button"><span aria-hidden="true">←</span> Назад</button>
     <button class="btn primary" id="next" type="button">Дальше <span aria-hidden="true">→</span></button>
   </div>
-</form>`;return w(t,{title:v,body:g,noindex:!0})}function bt(t,{l:e}){let s=r`
-<div class="done">
-  <p class="done-ico" aria-hidden="true">✅</p>
+</form>`;return v(t,{title:k,body:o,noindex:!0})}function Tt(t,{l:e}){let i=a`
+<div class="hero">
+  ${j("done","hero-art big")}
   <h1>Объявление опубликовано!</h1>
-  <p class="lead">Объявление «${e.title}» уже видят ваши соседи. Ждите звонка.</p>
+  <p class="lead">«${e.title}» уже видят соседи. Ждите звонка.</p>
 </div>
 <div class="stack">
   <a class="btn primary big" href="/l/${e.id}">Посмотреть моё объявление</a>
   <a class="btn secondary big" href="/new">Разместить ещё одно</a>
   <a class="btn secondary big" href="/">На главную</a>
-</div>
-<p class="note">Объявление будет на сайте ${k} дней. Когда растение найдёт нового хозяина, уберите объявление в разделе «Мои объявления» — с этого же телефона или компьютера.</p>`;return w(t,{title:"Объявление опубликовано",body:s,noindex:!0})}function wt(t,{items:e,now:s,flash:a}){let i=o=>{let l=o.expires_at<=s;return r`<li class="card myrow">
-    <img class="my-img" src="/uploads/${o.photo}_s.jpg" alt="" width="120" height="120">
+</div>`;return v(t,{title:"Объявление опубликовано",body:i,noindex:!0})}function Nt(t,{items:e,now:i,flash:r}){let s=n=>{let c=n.expires_at<=i;return a`<li class="card myrow">
+    <img class="my-img" src="/uploads/${n.photo}_s.jpg" alt="" width="120" height="120">
     <div class="my-body">
-      <p class="my-title">${o.title}</p>
-      <p class="my-meta">${X[o.type].badge}${o.type==="sell"?r` · ${G(o.price)}`:""}</p>
-      ${l?r`<p class="my-state off">Срок закончился, объявление не показывается.</p>`:r`<p class="my-state on">Показывается на сайте.</p>`}
+      <p class="my-title">${n.title}</p>
+      <p class="my-meta">${dt[n.type].badge}${n.type==="sell"?a` · ${et(n.price)}`:""}</p>
+      ${c?a`<p class="my-state off">Срок закончился, объявление не показывается.</p>`:a`<p class="my-state on">Показывается на сайте.</p>`}
       <div class="my-actions">
-        ${l?r`<form method="post" action="/my/${o.id}/renew"><button class="btn primary" type="submit">Показать снова на ${k} дней</button></form>`:r`<a class="btn secondary" href="/l/${o.id}">Посмотреть</a>`}
-        <a class="btn danger" href="/my/${o.id}/remove">Убрать объявление</a>
+        ${c?a`<form method="post" action="/my/${n.id}/renew"><button class="btn primary" type="submit">Показать снова на ${E} дней</button></form>`:a`<a class="btn secondary" href="/l/${n.id}">Посмотреть</a>`}
+        <a class="btn danger" href="/my/${n.id}/remove">Убрать объявление</a>
       </div>
     </div>
-  </li>`},c=r`
+  </li>`},l=a`
 <h1>Мои объявления</h1>
-${a?r`<p class="note ok" role="status">${a}</p>`:""}
-${e.length?r`<ul class="mylist">${e.map(i)}</ul>`:r`<div class="card empty">
-        <p><strong>У вас пока нет объявлений.</strong></p>
-        <p>Здесь появятся объявления, которые вы разместите с этого телефона или компьютера.</p>
+${r?a`<p class="note ok" role="status">${r}</p>`:""}
+${e.length?a`<ul class="mylist">${e.map(s)}</ul>`:a`<div class="empty">
+        ${j("empty","empty-art")}
+        <p class="empty-title">У вас пока нет объявлений</p>
       </div>`}
-<p class="after"><a class="btn primary big" href="/new">${j("plus")} Разместить объявление</a></p>`;return w(t,{title:"Мои объявления",body:c,noindex:!0})}function vt(t,{l:e}){let s=r`
+<p class="after"><a class="btn primary big" href="/new">${w("plus")} Разместить объявление</a></p>`;return v(t,{title:"Мои объявления",body:l,noindex:!0})}function Ct(t,{l:e}){let i=a`
 <h1>Убрать объявление?</h1>
 <p class="lead">Объявление «${e.title}» исчезнет с сайта. Вернуть его будет нельзя.</p>
 <div class="stack">
   <form method="post" action="/my/${e.id}/remove"><button class="btn danger big" type="submit">Да, убрать</button></form>
   <a class="btn secondary big" href="/my">Нет, оставить</a>
-</div>`;return w(t,{title:"Убрать объявление",body:s,noindex:!0})}function xt(t){let e=r`
+</div>`;return v(t,{title:"Убрать объявление",body:i,noindex:!0})}function Dt(t){let e=a`
 <h1>Как пользоваться сайтом</h1>
 <section class="card">
   <h2>Как найти цветы</h2>
@@ -868,7 +911,7 @@ ${e.length?r`<ul class="mylist">${e.map(i)}</ul>`:r`<div class="card empty">
 <section class="card">
   <h2>Как убрать объявление</h2>
   <p>Откройте «Мои объявления» с того же телефона или компьютера, с которого размещали, и нажмите «Убрать объявление».</p>
-  <p>Через ${k} дней объявление скроется само.</p>
+  <p>Через ${E} дней объявление скроется само.</p>
 </section>
 <section class="card">
   <h2>Будьте осторожны</h2>
@@ -878,10 +921,9 @@ ${e.length?r`<ul class="mylist">${e.map(i)}</ul>`:r`<div class="card empty">
     <li>Встречайтесь днём, в людном месте.</li>
   </ul>
 </section>
-<p class="after"><a class="btn primary big" href="/">На главную</a></p>`;return w(t,{title:"Помощь",body:e})}function Pt(t,{title:e,text:s,status:a}){let i=r`
-<h1>${e}</h1>
-<p class="lead">${s}</p>
-<p><a class="btn primary big" href="/">На главную</a></p>`;return w(t,{title:e,body:i,noindex:!0})}var tt=1440*60*1e3,Z=12,Y="cvety-po-sosedstvu-demo-v1",Gt="+70000000000",R=null;function _t(){if(R)return R;try{let t=JSON.parse(window.localStorage.getItem(Y)||"null");if(t&&Array.isArray(t.listings))return t}catch{}return{listings:[],photos:{},nextId:100,city:"",district:"",big:!1}}function L(t){try{return window.localStorage.setItem(Y,JSON.stringify(t)),R=null,!0}catch{return R=t,!1}}var Kt=(()=>{try{return window.localStorage.setItem(Y+"-test","1"),window.localStorage.removeItem(Y+"-test"),!0}catch{return!1}})();function Yt(){return Kt&&R===null}var Bt=(t,e,s)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900"><rect width="1200" height="900" fill="${e}"/><path d="M600 480C560 600 620 640 600 720" stroke="#2f7d3b" stroke-width="22" fill="none"/><ellipse cx="500" cy="640" rx="90" ry="34" fill="#3c9a4b" transform="rotate(-25 500 640)"/><ellipse cx="700" cy="610" rx="90" ry="34" fill="#3c9a4b" transform="rotate(25 700 610)"/>${[0,60,120,180,240,300].map(a=>`<ellipse cx="600" cy="270" rx="70" ry="120" fill="${t}" transform="rotate(${a} 600 380)"/>`).join("")}<circle cx="600" cy="380" r="62" fill="#f4c430"/><path d="M450 720h300l-40 150H490z" fill="${s}"/></svg>`),kt=[{id:1,type:"sell",title:"Фиалка узамбарская",description:"Цветёт почти круглый год. Возраст два года, в горшке.",price:150,swap_for:"",art:["#8e5bd0","#f3eefc","#a0522d"],age:2},{id:2,type:"swap",title:"Герань красная",description:"Пышный куст, цветёт всё лето.",price:null,swap_for:"на фикус или декабрист",art:["#d7263d","#f7ece1","#8d5524"],age:5},{id:3,type:"gift",title:"Алоэ, отросток",description:"Отдам в добрые руки.",price:null,swap_for:"",art:["#7fbf7f","#eef5e6","#b5651d"],age:26},{id:4,type:"sell",title:"Рассада помидоров, 10 штук",description:"Сорт «Бычье сердце», в стаканчиках.",price:300,swap_for:"",art:["#f08a24","#fff6dc","#6b4226"],age:50},{id:5,type:"gift",title:"Декабрист",description:"Разросся, делюсь отростками.",price:null,swap_for:"",art:["#e0559a","#fdeef5","#7a4a2b"],age:74}],Ht=Object.fromEntries(kt.map(t=>[`seed${t.id}`,Bt(...t.art)]));function Vt(t,e){let s=t.city||"Москва",a=A(s);return kt.map((i,c)=>({...i,seed:!0,mine:!1,status:"active",photo:`seed${i.id}`,phone:Gt,city:s,district:t.district||(a?a.districts[c%a.districts.length]:""),created_at:e-i.age*60*60*1e3,expires_at:e+k*tt}))}var jt=(t,e)=>[...t.listings,...Vt(t,e)],K=(t,e,s)=>jt(t,s).find(a=>a.id===e)||null,Jt=(t,e)=>Ht[e]||t.photos[e]||"";function T(t,e="/"){return typeof t!="string"||!t.startsWith("/")||t.startsWith("//")||/[\\\u0000-\u001F]/.test(t)||t.length>300?e:t}var I=(t,e)=>t+"?"+new URLSearchParams(e),b=t=>({html:t}),S=t=>({redirect:t}),O=t=>/^[1-9]\d{0,14}$/.test(t)?Number(t):null;async function Xt(t){try{let s=await createImageBitmap(t),a=Math.min(1,1e3/Math.max(s.width,s.height)),i=document.createElement("canvas");i.width=Math.max(1,Math.round(s.width*a)),i.height=Math.max(1,Math.round(s.height*a));let c=i.getContext("2d");c.fillStyle="#fff",c.fillRect(0,0,i.width,i.height),c.drawImage(s,0,0,i.width,i.height);let o=i.toDataURL("image/jpeg",.8);if(o.startsWith("data:image/jpeg"))return o}catch{}if(!/^image\//.test(t.type||""))throw new Error("not an image");return new Promise((s,a)=>{let i=new FileReader;i.onload=()=>s(String(i.result)),i.onerror=()=>a(i.error),i.readAsDataURL(t)})}async function B(t,e,s){let a=new URL(e,"http://local"),i=a.pathname,c=a.searchParams,o=_t(),l=Date.now(),p=F(o.city),$=p?E(p,o.district):"",d={big:!!o.big,city:p,district:$,path:T(i+a.search),assetVersion:"demo"},v=n=>n&&n.status==="active"&&n.expires_at>l,f=()=>b(yt(d)),g;if(t==="GET"){if(i==="/")return b(ut(d));if(i==="/exchange")return b(ht(d));if(i==="/help")return b(xt(d));if(i==="/font")return o.big=c.get("size")==="big",L(o),S(T(c.get("next")));if(i==="/city"){let n=T(c.get("next")),h=new Set(z.map(x)),m=[...new Set(o.listings.filter(v).map(u=>u.city))].filter(u=>!h.has(x(u))).sort();return b(ft(d,{cities:z,extraCities:m,next:n,forPosting:n==="/new"||n.startsWith("/new?"),error:c.get("err")?"Напишите название города буквами.":""}))}if(i==="/city/set"){let n=T(c.get("next"));if(c.get("all"))return o.city="",o.district="",L(o),S(n);let h=F(c.get("city")||"");return h?(o.city=h,o.district="",L(o),S(I("/district",{next:n}))):S(I("/city",{next:n,err:"1"}))}if(i==="/district"){let n=T(c.get("next"));return p?b(mt(d,{districts:A(p)?.districts??null,next:n,forPosting:n==="/new"||n.startsWith("/new?")})):S(I("/city",{next:n}))}if(i==="/district/set"){let n=T(c.get("next"));return p?(o.district=c.get("all")?"":E(p,c.get("d")||""),L(o),S(n)):S(I("/city",{next:n}))}if(i==="/list"){let n=q.includes(c.get("type"))?c.get("type"):"",h=Math.min(Math.max(parseInt(c.get("page"),10)||1,1),1e3),m=jt(o,l).filter(_=>v(_)&&(!n||_.type===n)&&(!p||x(_.city)===x(p))&&(!p||!$||x(_.district)===x($))).sort((_,D)=>D.created_at-_.created_at||D.id-_.id),u=(h-1)*Z;return b(gt(d,{type:n,items:m.slice(u,u+Z),page:h,hasNext:m.length>u+Z,now:l}))}if(g=/^\/l\/([^/]+)$/.exec(i)){let n=K(o,O(g[1]),l);return!n||!(v(n)||n.mine&&n.status==="active")?f():b(Q(d,{l:n,isOwner:!!n.mine,now:l}))}if(i==="/new"){let n=q.includes(c.get("type"))?c.get("type"):"";if(!p)return S(I("/city",{next:d.path}));let h=o.listings.filter(m=>m.mine).sort((m,u)=>u.id-m.id)[0];return b($t(d,{preset:n,districts:A(p)?.districts??null,values:h?{phone:W(h.phone)}:{},nonce:"demo"}))}if(g=/^\/done\/([^/]+)$/.exec(i)){let n=K(o,O(g[1]),l);return!n||!n.mine||n.status!=="active"?S("/my"):b(bt(d,{l:n}))}if(i==="/my"){let n={removed:"Объявление убрано.",renewed:"Объявление снова показывается на сайте."}[c.get("ok")]??"",h=o.listings.filter(m=>m.mine&&m.status==="active").sort((m,u)=>u.created_at-m.created_at||u.id-m.id);return b(wt(d,{items:h,now:l,flash:n}))}if(g=/^\/my\/([^/]+)\/remove$/.exec(i)){let n=K(o,O(g[1]),l);return!n||!n.mine||n.status!=="active"?f():b(vt(d,{l:n}))}}if(t==="POST"){if(g=/^\/l\/([^/]+)\/(phone|report)$/.exec(i)){let n=K(o,O(g[1]),l);return v(n)?b(Q(d,{l:n,isOwner:!!n.mine,now:l,showPhone:g[2]==="phone",reported:g[2]==="report"})):f()}if(g=/^\/my\/([^/]+)\/(remove|renew)$/.exec(i)){let n=o.listings.find(h=>h.id===O(g[1])&&h.mine&&h.status==="active");return n?g[2]==="remove"?(delete o.photos[n.photo],o.listings=o.listings.filter(h=>h!==n),L(o),S("/my?ok=removed")):(n.created_at=l,n.expires_at=l+k*tt,L(o),S("/my?ok=renewed")):f()}if(i==="/new"){let n=Object.fromEntries([...s.entries()].filter(([,Et])=>typeof Et=="string")),h=s.get("photo"),m=!!h&&typeof h!="string"&&h.size>0,{values:u,errors:_}=nt(n,{hasPhoto:m});if(Object.keys(_).length)return{json:{ok:!1,errors:_}};let D;try{D=await Xt(h)}catch{return{json:{ok:!1,errors:{photo:"Не получилось прочитать фотографию. Пожалуйста, сделайте или выберите другую."}}}}let H=o.nextId++,et=`p${H}`;return o.photos[et]=D,o.listings.push({id:H,type:u.type,title:u.title,description:u.description,price:u.price,swap_for:u.swapFor,city:u.city,district:u.district,phone:u.phone,photo:et,mine:!0,status:"active",created_at:l,expires_at:l+k*tt}),o.city=u.city,u.district&&(o.district=u.district),L(o),{json:{ok:!0,url:`/done/${H}`}}}}return b(Pt(d,{title:"Такой страницы нет",text:"Возможно, вы ошиблись адресом. Вернитесь на главную страницу."}))}function At(t){let e=_t(),s=new DOMParser().parseFromString(t,"text/html");for(let i of s.querySelectorAll('img[src^="/uploads/"]')){let c=i.getAttribute("src").replace(/^\/uploads\//,"").replace(/(_s)?\.jpg$/,"");i.setAttribute("src",Jt(e,c))}for(let i of s.querySelectorAll('a[href^="/uploads/"]'))i.removeAttribute("href");let a=s.createElement("p");a.className="demo-note",a.textContent=Yt()?"Это демонстрация сайта. Объявления сохраняются только на этом устройстве, другие люди их не видят.":"Это демонстрация сайта. Объявления пропадут, когда вы закроете страницу, другие люди их не видят.",s.querySelector("main")?.append(a),document.documentElement.className="js"+(e.big?" big":""),document.title=s.title,document.body.replaceChildren(...[...s.body.childNodes].map(i=>document.importNode(i,!0))),window.cvetyInitForm?.(),window.scrollTo(0,0)}var Lt="/";async function C(t,{push:e=!0}={}){let s=await B("GET",t);for(let a=0;s.redirect&&a<10;a++)t=s.redirect,s=await B("GET",t);if(Lt=t,e)try{window.history.pushState({path:t},"","#"+t)}catch{}At(s.html)}async function Qt(t,e){let s=await B("POST",t,e);if(s.redirect)return C(s.redirect);s.html&&At(s.html)}document.addEventListener("click",t=>{let e=t.target.closest?.("a");if(!e||t.defaultPrevented||t.button!==0||t.metaKey||t.ctrlKey)return;let s=e.getAttribute("href");!s||!s.startsWith("/")||(t.preventDefault(),C(s))});document.addEventListener("submit",t=>{let e=t.target;if(e.id==="new-form")return;t.preventDefault();let s=e.getAttribute("action")||Lt;(e.getAttribute("method")||"get").toLowerCase()==="post"?Qt(s,new FormData(e)):C(I(s,[...new FormData(e).entries()].filter(([,a])=>typeof a=="string")))});window.addEventListener("popstate",t=>C(t.state?.path||decodeURI(window.location.hash.slice(1))||"/",{push:!1}));window.fetch=async(t,e={})=>{let s=await B("POST",new URL(String(t),"http://local").pathname,e.body);return{ok:!0,status:200,json:async()=>s.json}};window.cvetyGo=t=>C(t);var St=decodeURI(window.location.hash.slice(1));C(St.startsWith("/")?St:"/",{push:!1});})();
+<p class="after"><a class="btn primary big" href="/">На главную</a></p>`;return v(t,{title:"Помощь",body:e})}function Ft(t,{title:e,text:i,status:r}){let s=a`
+<div class="hero">${j("empty","hero-art")}<h1>${e}</h1><p class="lead">${i}</p></div>
+<p><a class="btn primary big" href="/">На главную</a></p>`;return v(t,{title:e,body:s,noindex:!0})}var ut=1440*60*1e3,ft=12,at="cvety-po-sosedstvu-demo-v1",le="+70000000000",J=null;function Rt(){if(J)return J;try{let t=JSON.parse(window.localStorage.getItem(at)||"null");if(t&&Array.isArray(t.listings))return t}catch{}return{listings:[],photos:{},nextId:100,city:"",district:"",big:!1}}function D(t){try{return window.localStorage.setItem(at,JSON.stringify(t)),J=null,!0}catch{return J=t,!1}}var ce=(()=>{try{return window.localStorage.setItem(at+"-test","1"),window.localStorage.removeItem(at+"-test"),!0}catch{return!1}})();function pe(){return ce&&J===null}var de=(t,e,i)=>"data:image/svg+xml,"+encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 900"><rect width="1200" height="900" fill="${e}"/><path d="M600 480C560 600 620 640 600 720" stroke="#2f7d3b" stroke-width="22" fill="none"/><ellipse cx="500" cy="640" rx="90" ry="34" fill="#3c9a4b" transform="rotate(-25 500 640)"/><ellipse cx="700" cy="610" rx="90" ry="34" fill="#3c9a4b" transform="rotate(25 700 610)"/>${[0,60,120,180,240,300].map(r=>`<ellipse cx="600" cy="270" rx="70" ry="120" fill="${t}" transform="rotate(${r} 600 380)"/>`).join("")}<circle cx="600" cy="380" r="62" fill="#f4c430"/><path d="M450 720h300l-40 150H490z" fill="${i}"/></svg>`),Ut=[{id:1,type:"sell",title:"Фиалка узамбарская",description:"Цветёт почти круглый год. Возраст два года, в горшке.",price:150,swap_for:"",art:["#8e5bd0","#f3eefc","#a0522d"],age:2},{id:2,type:"swap",title:"Герань красная",description:"Пышный куст, цветёт всё лето.",price:null,swap_for:"на фикус или декабрист",art:["#d7263d","#f7ece1","#8d5524"],age:5},{id:3,type:"gift",title:"Алоэ, отросток",description:"Отдам в добрые руки.",price:null,swap_for:"",art:["#7fbf7f","#eef5e6","#b5651d"],age:26},{id:4,type:"sell",title:"Рассада помидоров, 10 штук",description:"Сорт «Бычье сердце», в стаканчиках.",price:300,swap_for:"",art:["#f08a24","#fff6dc","#6b4226"],age:50},{id:5,type:"gift",title:"Декабрист",description:"Разросся, делюсь отростками.",price:null,swap_for:"",art:["#e0559a","#fdeef5","#7a4a2b"],age:74}],he=Object.fromEntries(Ut.map(t=>[`seed${t.id}`,de(...t.art)]));function fe(t,e){let i=t.city||"Москва",r=z(i);return Ut.map((s,l)=>({...s,seed:!0,mine:!1,status:"active",photo:`seed${s.id}`,phone:le,city:i,district:t.district||(r?r.districts[l%r.districts.length]:""),created_at:e-s.age*60*60*1e3,expires_at:e+E*ut}))}var Ht=(t,e)=>[...t.listings,...fe(t,e)],rt=(t,e,i)=>Ht(t,i).find(r=>r.id===e)||null,ue=(t,e)=>he[e]||t.photos[e]||"";function H(t,e="/"){return typeof t!="string"||!t.startsWith("/")||t.startsWith("//")||/[\\\u0000-\u001F]/.test(t)||t.length>300?e:t}var K=(t,e)=>t+"?"+new URLSearchParams(e),b=t=>({html:t}),S=t=>({redirect:t}),Y=t=>/^[1-9]\d{0,14}$/.test(t)?Number(t):null;async function ye(t){try{let i=await createImageBitmap(t),r=Math.min(1,1e3/Math.max(i.width,i.height)),s=document.createElement("canvas");s.width=Math.max(1,Math.round(i.width*r)),s.height=Math.max(1,Math.round(i.height*r));let l=s.getContext("2d");l.fillStyle="#fff",l.fillRect(0,0,s.width,s.height),l.drawImage(i,0,0,s.width,s.height);let n=s.toDataURL("image/jpeg",.8);if(n.startsWith("data:image/jpeg"))return n}catch{}if(!/^image\//.test(t.type||""))throw new Error("not an image");return new Promise((i,r)=>{let s=new FileReader;s.onload=()=>i(String(s.result)),s.onerror=()=>r(s.error),s.readAsDataURL(t)})}async function nt(t,e,i){let r=new URL(e,"http://local"),s=r.pathname,l=r.searchParams,n=Rt(),c=Date.now(),d=W(n.city),$=d?F(d,n.district):"",h={big:!!n.big,city:d,district:$,path:H(s+r.search),assetVersion:"demo"},k=o=>o&&o.status==="active"&&o.expires_at>c,m=()=>b(Et(h)),u;if(t==="GET"){if(s==="/")return b(_t(h));if(s==="/exchange")return b(jt(h));if(s==="/help")return b(Dt(h));if(s==="/font")return n.big=l.get("size")==="big",D(n),S(H(l.get("next")));if(s==="/city"){let o=H(l.get("next")),p=new Set(X.map(M)),y=[...new Set(n.listings.filter(k).map(f=>f.city))].filter(f=>!p.has(M(f))).sort();return b(At(h,{cities:X,extraCities:y,next:o,forPosting:o==="/new"||o.startsWith("/new?"),error:l.get("err")?"Напишите название города буквами.":""}))}if(s==="/city/set"){let o=H(l.get("next"));if(l.get("all"))return n.city="",n.district="",D(n),S(o);let p=W(l.get("city")||"");return p?(n.city=p,n.district="",D(n),S(K("/district",{next:o}))):S(K("/city",{next:o,err:"1"}))}if(s==="/district"){let o=H(l.get("next"));return d?b(zt(h,{districts:z(d)?.districts??null,next:o,forPosting:o==="/new"||o.startsWith("/new?")})):S(K("/city",{next:o}))}if(s==="/district/set"){let o=H(l.get("next"));return d?(n.district=l.get("all")?"":F(d,l.get("d")||""),D(n),S(o)):S(K("/city",{next:o}))}if(s==="/list"){let o=Z.includes(l.get("type"))?l.get("type"):"",p=Math.min(Math.max(parseInt(l.get("page"),10)||1,1),1e3),y=Ht(n,c).filter(_=>k(_)&&(!o||_.type===o)&&(!d||M(_.city)===M(d))&&(!d||!$||M(_.district)===M($))).sort((_,V)=>V.created_at-_.created_at||V.id-_.id),f=(p-1)*ft;return b(Lt(h,{type:o,items:y.slice(f,f+ft),page:p,hasNext:y.length>f+ft,now:c}))}if(u=/^\/l\/([^/]+)$/.exec(s)){let o=rt(n,Y(u[1]),c);return!o||!(k(o)||o.mine&&o.status==="active")?m():b(ht(h,{l:o,isOwner:!!o.mine,now:c}))}if(s==="/new"){let o=Z.includes(l.get("type"))?l.get("type"):"";if(!d)return S(K("/city",{next:h.path}));let p=n.listings.filter(y=>y.mine).sort((y,f)=>f.id-y.id)[0];return b(It(h,{preset:o,districts:z(d)?.districts??null,values:p?{phone:tt(p.phone)}:{},nonce:"demo"}))}if(u=/^\/done\/([^/]+)$/.exec(s)){let o=rt(n,Y(u[1]),c);return!o||!o.mine||o.status!=="active"?S("/my"):b(Tt(h,{l:o}))}if(s==="/my"){let o={removed:"Объявление убрано.",renewed:"Объявление снова показывается на сайте."}[l.get("ok")]??"",p=n.listings.filter(y=>y.mine&&y.status==="active").sort((y,f)=>f.created_at-y.created_at||f.id-y.id);return b(Nt(h,{items:p,now:c,flash:o}))}if(u=/^\/my\/([^/]+)\/remove$/.exec(s)){let o=rt(n,Y(u[1]),c);return!o||!o.mine||o.status!=="active"?m():b(Ct(h,{l:o}))}}if(t==="POST"){if(u=/^\/l\/([^/]+)\/(phone|report)$/.exec(s)){let o=rt(n,Y(u[1]),c);return k(o)?b(ht(h,{l:o,isOwner:!!o.mine,now:c,showPhone:u[2]==="phone",reported:u[2]==="report"})):m()}if(u=/^\/my\/([^/]+)\/(remove|renew)$/.exec(s)){let o=n.listings.find(p=>p.id===Y(u[1])&&p.mine&&p.status==="active");return o?u[2]==="remove"?(delete n.photos[o.photo],n.listings=n.listings.filter(p=>p!==o),D(n),S("/my?ok=removed")):(o.created_at=c,o.expires_at=c+E*ut,D(n),S("/my?ok=renewed")):m()}if(s==="/new"){let o=Object.fromEntries([...i.entries()].filter(([,Vt])=>typeof Vt=="string")),p=i.get("photo"),y=!!p&&typeof p!="string"&&p.size>0,{values:f,errors:_}=wt(o,{hasPhoto:y});if(Object.keys(_).length)return{json:{ok:!1,errors:_}};let V;try{V=await ye(p)}catch{return{json:{ok:!1,errors:{photo:"Не получилось прочитать фотографию. Пожалуйста, сделайте или выберите другую."}}}}let ot=n.nextId++,yt=`p${ot}`;return n.photos[yt]=V,n.listings.push({id:ot,type:f.type,title:f.title,description:f.description,price:f.price,swap_for:f.swapFor,city:f.city,district:f.district,phone:f.phone,photo:yt,mine:!0,status:"active",created_at:c,expires_at:c+E*ut}),n.city=f.city,f.district&&(n.district=f.district),D(n),{json:{ok:!0,url:`/done/${ot}`}}}}return b(Ft(h,{title:"Такой страницы нет",text:"Возможно, вы ошиблись адресом. Вернитесь на главную страницу."}))}function Kt(t){let e=Rt(),i=new DOMParser().parseFromString(t,"text/html");for(let s of i.querySelectorAll('img[src^="/uploads/"]')){let l=s.getAttribute("src").replace(/^\/uploads\//,"").replace(/(_s)?\.jpg$/,"");s.setAttribute("src",ue(e,l))}for(let s of i.querySelectorAll('a[href^="/uploads/"]'))s.removeAttribute("href");let r=i.createElement("p");r.className="demo-note",r.textContent=pe()?"Это демонстрация сайта. Объявления сохраняются только на этом устройстве, другие люди их не видят.":"Это демонстрация сайта. Объявления пропадут, когда вы закроете страницу, другие люди их не видят.",i.querySelector("main")?.append(r),document.documentElement.className="js"+(e.big?" big":""),document.title=i.title,document.body.replaceChildren(...[...i.body.childNodes].map(s=>document.importNode(s,!0))),window.cvetyInitForm?.(),window.scrollTo(0,0)}var qt="/";async function q(t,{push:e=!0}={}){let i=await nt("GET",t);for(let r=0;i.redirect&&r<10;r++)t=i.redirect,i=await nt("GET",t);if(qt=t,e)try{window.history.pushState({path:t},"","#"+t)}catch{}Kt(i.html)}async function me(t,e){let i=await nt("POST",t,e);if(i.redirect)return q(i.redirect);i.html&&Kt(i.html)}document.addEventListener("click",t=>{let e=t.target.closest?.("a");if(!e||t.defaultPrevented||t.button!==0||t.metaKey||t.ctrlKey)return;let i=e.getAttribute("href");!i||!i.startsWith("/")||(t.preventDefault(),q(i))});document.addEventListener("submit",t=>{let e=t.target;if(e.id==="new-form")return;t.preventDefault();let i=e.getAttribute("action")||qt;(e.getAttribute("method")||"get").toLowerCase()==="post"?me(i,new FormData(e)):q(K(i,[...new FormData(e).entries()].filter(([,r])=>typeof r=="string")))});window.addEventListener("popstate",t=>q(t.state?.path||decodeURI(window.location.hash.slice(1))||"/",{push:!1}));window.fetch=async(t,e={})=>{let i=await nt("POST",new URL(String(t),"http://local").pathname,e.body);return{ok:!0,status:200,json:async()=>i.json}};window.cvetyGo=t=>q(t);var Ot=decodeURI(window.location.hash.slice(1));q(Ot.startsWith("/")?Ot:"/",{push:!1});})();
 </script>
 </body>
 </html>

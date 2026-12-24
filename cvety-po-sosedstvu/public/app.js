@@ -108,7 +108,17 @@
       current = name;
       Object.keys(steps).forEach(function (k) { steps[k].hidden = k !== name; });
       var i = list.indexOf(name);
-      progress.textContent = 'Шаг ' + (i + 1) + ' из ' + list.length;
+      progress.textContent = '';
+      list.forEach(function (_, k) {
+        var dot = document.createElement('span');
+        dot.className = 'dot' + (k < i ? ' done' : k === i ? ' now' : '');
+        dot.setAttribute('aria-hidden', 'true');
+        progress.appendChild(dot);
+      });
+      var stepText = document.createElement('span');
+      stepText.className = 'vh';
+      stepText.textContent = 'Шаг ' + (i + 1) + ' из ' + list.length;
+      progress.appendChild(stepText);
       back.hidden = i === 0;
       next.hidden = name === 'review';
       if (name === 'review') fillReview();
@@ -197,7 +207,7 @@
         preview.hidden = false;
         var loc = $('loc-inline');
         if (loc) loc.hidden = true;
-        photoStatus.textContent = 'Фотография готова. Если не нравится — сделайте другую.';
+        photoStatus.textContent = 'Фотография готова';
       }, function () {
         photoStatus.textContent = '';
         showError('Не получилось открыть эту фотографию. Пожалуйста, сделайте или выберите другую.');

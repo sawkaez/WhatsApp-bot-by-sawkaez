@@ -1,5 +1,6 @@
 // Страницы сайта. Всё, что подставляется в шаблон html`…`, экранируется автоматически.
 import { formatPhone, formatPrice, LIMITS, LISTING_DAYS } from './validate.js';
+import { artSvg } from './art.js';
 
 class Safe {
   constructor(s) { this.s = s; }
@@ -28,8 +29,14 @@ const ICONS = {
   image: '<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="m21 15-5-5L5 21"/>',
   phone: '<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>',
   eye: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+  pin: '<path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/>',
+  list: '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  user: '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
+  help: '<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
+  heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
   swap: '<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
 };
+const art = (name, className) => new Safe(artSvg(name, className));
 const icon = (name) => new Safe(`<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`);
 
 const qs = (params) => {
@@ -66,8 +73,8 @@ const place = (l) => (l.district ? `${l.city}, ${l.district}` : l.city);
 
 function layout(ctx, { title, body, home = false, noindex = false }) {
   const fontLink = ctx.big
-    ? html`<a class="fontbtn" href="/font${qs({ size: 'normal', next: ctx.path })}"><span aria-hidden="true">А−</span> Текст мельче</a>`
-    : html`<a class="fontbtn" href="/font${qs({ size: 'big', next: ctx.path })}"><span aria-hidden="true">А+</span> Текст крупнее</a>`;
+    ? html`<a class="fontbtn" href="/font${qs({ size: 'normal', next: ctx.path })}" aria-label="Текст мельче" title="Текст мельче">А−</a>`
+    : html`<a class="fontbtn" href="/font${qs({ size: 'big', next: ctx.path })}" aria-label="Текст крупнее" title="Текст крупнее">А+</a>`;
   return html`<!doctype html>
 <html lang="ru"${ctx.big ? raw(' class="big"') : ''}>
 <head>
@@ -82,7 +89,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
 <header class="top">
-  <a class="brand" href="/"><span aria-hidden="true">🌸</span> Цветы по соседству</a>
+  <a class="brand" href="/">${art('logo', 'brand-logo')}<span>Цветы по соседству</span></a>
   ${fontLink}
 </header>
 <main id="main">
@@ -103,51 +110,38 @@ function locationBar(ctx, next) {
   if (!ctx.city) {
     return html`<section class="loc" aria-label="Ваш город">
       <p class="loc-text">Город не выбран — показываем объявления из всех городов.</p>
-      <a class="btn secondary" href="/city${qs({ next })}"><span aria-hidden="true">📍</span> Выбрать город и район</a>
+      <a class="btn secondary" href="/city${qs({ next })}">${icon('pin')} Выбрать город и район</a>
     </section>`;
   }
   return html`<section class="loc" aria-label="Ваш город">
-    <p class="loc-text"><span aria-hidden="true">📍</span> Ваш город: <strong>${ctx.city}</strong>${ctx.district ? html`, район: <strong>${ctx.district}</strong>` : html`, <strong>все районы</strong>`}</p>
+    <p class="loc-text">Ваш город: <strong>${ctx.city}</strong>${ctx.district ? html`, район: <strong>${ctx.district}</strong>` : html`, <strong>все районы</strong>`}</p>
     <a class="btn secondary" href="/city${qs({ next })}">Изменить город или район</a>
   </section>`;
 }
 
 export function homePage(ctx) {
+  const tile = (cls, href, picture, name) => html`<a class="tile ${cls}" href="${href}">${art(picture, 'tile-art')}<span class="tile-name">${name}</span></a>`;
   const body = html`
 <h1 class="home-title">Что вы хотите сделать?</h1>
 <nav class="tiles" aria-label="Главные действия">
-  <a class="tile tile-buy" href="/list?type=sell">
-    <span class="tile-ico" aria-hidden="true">🛒</span>
-    <span class="tile-text"><span class="tile-name">Купить цветы</span><span class="tile-hint">Посмотреть, что продают рядом</span></span>
-  </a>
-  <a class="tile tile-sell" href="/new?type=sell">
-    <span class="tile-ico" aria-hidden="true">💰</span>
-    <span class="tile-text"><span class="tile-name">Продать цветы</span><span class="tile-hint">Разместить объявление о продаже</span></span>
-  </a>
-  <a class="tile tile-swap" href="/exchange">
-    <span class="tile-ico" aria-hidden="true">🔄</span>
-    <span class="tile-text"><span class="tile-name">Обменяться цветами</span><span class="tile-hint">Посмотреть обмен или предложить свой цветок</span></span>
-  </a>
-  <a class="tile tile-gift" href="/new?type=gift">
-    <span class="tile-ico" aria-hidden="true">🎁</span>
-    <span class="tile-text"><span class="tile-name">Отдать бесплатно</span><span class="tile-hint">Подарить растение в добрые руки</span></span>
-  </a>
+  ${tile('tile-buy', '/list?type=sell', 'basket', 'Купить цветы')}
+  ${tile('tile-sell', '/new?type=sell', 'wallet', 'Продать цветы')}
+  ${tile('tile-swap', '/exchange', 'swap', 'Обменяться цветами')}
+  ${tile('tile-gift', '/new?type=gift', 'gift', 'Отдать бесплатно')}
 </nav>
 ${locationBar(ctx, '/')}
-<p class="lead about">На этом сайте продают, меняют и дарят комнатные и садовые растения люди, которые живут рядом с вами.</p>
 <section class="more" aria-label="Ещё">
-  <a class="btn secondary" href="/list?type=gift"><span aria-hidden="true">🌱</span> Взять цветы бесплатно</a>
-  <a class="btn secondary" href="/list"><span aria-hidden="true">📋</span> Все объявления</a>
-  <a class="btn secondary" href="/my"><span aria-hidden="true">👤</span> Мои объявления</a>
-  <a class="btn secondary" href="/help"><span aria-hidden="true">❓</span> Как пользоваться сайтом</a>
+  <a class="btn secondary" href="/list?type=gift">${icon('heart')} Взять цветы бесплатно</a>
+  <a class="btn secondary" href="/list">${icon('list')} Все объявления</a>
+  <a class="btn secondary" href="/my">${icon('user')} Мои объявления</a>
+  <a class="btn secondary" href="/help">${icon('help')} Как пользоваться сайтом</a>
 </section>`;
   return layout(ctx, { title: '', body, home: true });
 }
 
 export function exchangePage(ctx) {
   const body = html`
-<h1>Обмен цветами</h1>
-<p class="lead">Выберите, что вы хотите сделать.</p>
+<div class="hero">${art('swap', 'hero-art')}<h1>Обмен цветами</h1></div>
 <div class="stack">
   <a class="btn primary big" href="/list?type=swap">${icon('eye')} Посмотреть, что предлагают на обмен</a>
   <a class="btn primary big" href="/new?type=swap">${icon('swap')} Предложить своё растение на обмен</a>
@@ -199,16 +193,17 @@ export function districtPage(ctx, { districts, next, forPosting }) {
   return layout(ctx, { title: 'Выбор района', body, noindex: true });
 }
 
-function card(l, now) {
+function card(l, ctx) {
+  // место показываем мелко и только когда оно разное у разных объявлений
+  const where = ctx.district ? '' : ctx.city ? l.district : place(l);
   return html`<li>
   <a class="lcard" href="/l/${l.id}">
     <img class="lcard-img" src="/uploads/${l.photo}_s.jpg" alt="" width="480" height="480" loading="lazy">
     <span class="lcard-body">
       <span class="lcard-title">${l.title}</span>
       <span class="lcard-price price-${l.type}">${priceLine(l)}</span>
-      <span class="lcard-place">${place(l)}</span>
-      <span class="lcard-date">Размещено ${humanDate(l.created_at, now)}</span>
     </span>
+    ${where ? html`<span class="lcard-place">${where}</span>` : ''}
   </a>
 </li>`;
 }
@@ -220,12 +215,11 @@ export function listPage(ctx, { type, items, page, hasNext, now }) {
   const newHref = `/new${qs({ type })}`;
   let empty = '';
   if (!items.length) {
-    const kind = type ? { sell: 'о продаже', swap: 'об обмене', gift: 'о цветах бесплатно' }[type] : '';
-    empty = html`<div class="card empty">
-      <p><strong>${page > 1 ? 'Больше объявлений нет.' : `Здесь пока нет объявлений ${kind}.`}</strong></p>
+    empty = html`<div class="empty">
+      ${art('empty', 'empty-art')}
+      <p class="empty-title">${page > 1 ? 'Больше объявлений нет' : 'Пока пусто'}</p>
       ${ctx.city && ctx.district ? html`<p><a class="btn primary" href="/district/set${qs({ all: 1, next: self(1) })}">Показать весь город ${ctx.city}</a></p>` : ''}
       ${ctx.city && !ctx.district ? html`<p><a class="btn primary" href="/city/set${qs({ all: 1, next: self(1) })}">Показать объявления из всех городов</a></p>` : ''}
-      <p>Вы можете первым разместить своё объявление.</p>
     </div>`;
   }
   const body = html`
@@ -235,7 +229,7 @@ ${locationBar(ctx, self(1))}
   ${tabs.map(([t, name]) => html`<a class="tab${t === (type || '') ? ' on' : ''}" href="/list${qs({ type: t })}"${t === (type || '') ? raw(' aria-current="page"') : ''}>${name}</a>`)}
 </nav>
 ${empty}
-${items.length ? html`<ul class="lgrid">${items.map((l) => card(l, now))}</ul>` : ''}
+${items.length ? html`<ul class="lgrid">${items.map((l) => card(l, ctx))}</ul>` : ''}
 ${page > 1 || hasNext ? html`<nav class="pager" aria-label="Страницы">
   ${page > 1 ? html`<a class="btn secondary" href="${self(page - 1)}"><span aria-hidden="true">←</span> Назад</a>` : html`<span></span>`}
   <span class="pager-n">Страница ${page}</span>
@@ -265,7 +259,6 @@ export function listingPage(ctx, { l, now, isOwner, showPhone, reported, phoneLi
       <form method="post" action="/l/${l.id}/phone">
         <button class="btn primary big" type="submit">${icon('phone')} Показать телефон</button>
       </form>
-      <p class="tip">Нажмите кнопку, чтобы увидеть номер и позвонить хозяину растения.</p>
     </section>`;
   }
 
@@ -275,7 +268,7 @@ export function listingPage(ctx, { l, now, isOwner, showPhone, reported, phoneLi
   <h1>${l.title}</h1>
   ${terms}
   ${l.description ? html`<p class="descr">${l.description}</p>` : ''}
-  <p class="where"><span aria-hidden="true">📍</span> ${place(l)}</p>
+  <p class="where">${icon('pin')} ${place(l)}</p>
   <p class="when">Размещено ${humanDate(l.created_at, now)}</p>
 </article>
 ${isOwner
@@ -295,9 +288,8 @@ ${isOwner ? '' : reported
 
 export function gonePage(ctx) {
   const body = html`
-<h1>Этого объявления уже нет</h1>
-<p class="lead">Хозяин убрал его, или закончился срок размещения.</p>
-<p><a class="btn primary" href="/list">Посмотреть другие объявления</a></p>`;
+<div class="hero">${art('empty', 'hero-art')}<h1>Этого объявления уже нет</h1></div>
+<p><a class="btn primary big" href="/list">Посмотреть другие объявления</a></p>`;
   return layout(ctx, { title: 'Объявления уже нет', body, noindex: true });
 }
 
@@ -309,14 +301,15 @@ export function newPage(ctx, { preset, values = {}, errors = {}, districts, nonc
   const errList = NEW_ERR_ORDER.filter((k) => errors[k]).map((k) => errors[k]);
   const fieldErr = (k) => (errors[k] ? html`<p class="field-error" id="err-${k}">${errors[k]}</p>` : '');
   const heading = preset ? TYPE_INFO[preset].newTitle : 'Новое объявление';
-  const typeOpt = (t, ico, name, hint) => html`<label class="radio">
+  const typeOpt = (t, picture, name) => html`<label class="radio">
       <input type="radio" name="type" value="${t}"${type === t ? raw(' checked') : ''} required>
-      <span class="radio-box"><span class="radio-ico" aria-hidden="true">${ico}</span><span><span class="radio-name">${name}</span><span class="radio-hint">${hint}</span></span></span>
+      <span class="radio-box">${art(picture, 'radio-art')}<span class="radio-name">${name}</span></span>
     </label>`;
+  const picture = (name) => html`<div class="step-art">${art(name)}</div>`;
 
   const body = html`
 <h1>${heading}</h1>
-<p class="loc-inline" id="loc-inline"><span aria-hidden="true">📍</span> Ваш город: <strong>${ctx.city}</strong>. <a href="/city${qs({ next: ctx.path })}">Изменить город</a></p>
+<p class="loc-inline" id="loc-inline">Ваш город: <strong>${ctx.city}</strong>. <a href="/city${qs({ next: ctx.path })}">Изменить город</a></p>
 ${formError ? html`<p class="alert" role="alert">${formError}</p>` : ''}
 ${errList.length ? html`<div class="alert" role="alert"><p><strong>Пожалуйста, поправьте:</strong></p><ul>${errList.map((e) => html`<li>${e}</li>`)}</ul>${errors.photo ? '' : html`<p>И выберите фотографию ещё раз.</p>`}</div>` : ''}
 <p class="wizard-progress js-only" id="progress" aria-live="polite"></p>
@@ -327,7 +320,7 @@ ${errList.length ? html`<div class="alert" role="alert"><p><strong>Пожалу�
 
   <fieldset class="step" data-step="photo">
     <legend>Фотография растения</legend>
-    <p class="hint">Сфотографируйте растение или выберите готовую фотографию.</p>
+    ${picture('camera')}
     <div class="js-only stack">
       <label class="btn primary big" for="photo-cam">${icon('camera')} Сделать фотографию</label>
       <input class="vh" id="photo-cam" type="file" accept="image/*" capture="environment" tabindex="-1">
@@ -342,63 +335,66 @@ ${errList.length ? html`<div class="alert" role="alert"><p><strong>Пожалу�
 
   <fieldset class="step" data-step="title">
     <legend>Название растения</legend>
+    ${picture('nametag')}
     <label for="title">Как называется растение?</label>
-    <p class="hint" id="title-hint">Например: Фиалка, Герань, Рассада помидоров.</p>
+    <p class="hint" id="title-hint">Например: Фиалка</p>
     <input id="title" name="title" type="text" maxlength="${LIMITS.title}" value="${v.title ?? ''}" aria-describedby="title-hint" autocomplete="off" required>
     ${fieldErr('title')}
-    <label for="description">Расскажите о растении. Можно не заполнять.</label>
-    <p class="hint" id="descr-hint">Например: цветёт розовыми цветами, возраст два года.</p>
-    <textarea id="description" name="description" rows="3" maxlength="${LIMITS.description}" aria-describedby="descr-hint">${v.description ?? ''}</textarea>
+    <label for="description">Описание — можно не заполнять</label>
+    <textarea id="description" name="description" rows="2" maxlength="${LIMITS.description}">${v.description ?? ''}</textarea>
     ${fieldErr('description')}
   </fieldset>
 
   <fieldset class="step" data-step="type">
     <legend>Что вы хотите сделать?</legend>
     <div class="radios">
-      ${typeOpt('sell', '💰', 'Продать', 'За деньги')}
-      ${typeOpt('swap', '🔄', 'Обменять', 'На другое растение')}
-      ${typeOpt('gift', '🎁', 'Подарить', 'Отдать бесплатно')}
+      ${typeOpt('sell', 'wallet', 'Продать')}
+      ${typeOpt('swap', 'swap', 'Обменять')}
+      ${typeOpt('gift', 'gift', 'Подарить')}
     </div>
     ${fieldErr('type')}
   </fieldset>
 
   <fieldset class="step" data-step="price">
     <legend>Цена</legend>
-    <label for="price">Сколько рублей вы хотите за растение?</label>
-    <p class="hint" id="price-hint">Напишите только цифры, например: 150. <span class="no-js-only">Заполняйте, только если продаёте.</span></p>
+    ${picture('pricetag')}
+    <label for="price">Цена в рублях</label>
+    <p class="hint" id="price-hint">Только цифры, например: 150<span class="no-js-only">. Заполняйте, если продаёте.</span></p>
     <div class="price-row"><input id="price" name="price" type="text" inputmode="numeric" maxlength="12" value="${v.price ?? ''}" aria-describedby="price-hint" autocomplete="off"><span class="rub">рублей</span></div>
     ${fieldErr('price')}
   </fieldset>
 
   <fieldset class="step" data-step="swap">
     <legend>Условия обмена</legend>
-    <label for="swap_for">На что вы хотите обменять? Можно не заполнять.</label>
-    <p class="hint" id="swap-hint">Например: на фикус или на любое цветущее растение. <span class="no-js-only">Заполняйте, только если меняете.</span></p>
+    ${picture('swap')}
+    <label for="swap_for">На что хотите обменять?</label>
+    <p class="hint" id="swap-hint">Можно не заполнять<span class="no-js-only">. Заполняйте, если меняете.</span></p>
     <input id="swap_for" name="swap_for" type="text" maxlength="${LIMITS.swapFor}" value="${v.swap_for ?? ''}" aria-describedby="swap-hint" autocomplete="off">
     ${fieldErr('swap_for')}
   </fieldset>
 
   <fieldset class="step" data-step="contact">
     <legend>Район и телефон</legend>
+    ${picture('phone')}
     ${districts
       ? html`<label for="district">Ваш район</label>
     <select id="district" name="district" required>
       <option value="">— Выберите район —</option>
       ${districts.map((d) => html`<option value="${d}"${(v.district ?? ctx.district) === d ? raw(' selected') : ''}>${d}</option>`)}
     </select>`
-      : html`<label for="district">Ваш район или улица. Можно не заполнять.</label>
+      : html`<label for="district">Ваш район — можно не заполнять</label>
     <input id="district" name="district" type="text" maxlength="40" value="${v.district ?? ctx.district}">`}
     ${fieldErr('district')}
     <label for="phone">Ваш телефон</label>
-    <p class="hint" id="phone-hint">По нему вам позвонят. Например: 8 912 345-67-89.</p>
+    <p class="hint" id="phone-hint">Например: 8 912 345-67-89</p>
     <input id="phone" name="phone" type="tel" inputmode="tel" maxlength="24" value="${v.phone ?? ''}" aria-describedby="phone-hint" autocomplete="tel" required>
     ${fieldErr('phone')}
   </fieldset>
 
   <fieldset class="step" data-step="review">
-    <legend>Проверьте и опубликуйте</legend>
+    <legend>Всё верно?</legend>
     <div class="review js-only" id="review"></div>
-    <p class="hint">Ваш телефон увидят посетители сайта, чтобы позвонить вам. Объявление будет на сайте ${LISTING_DAYS} дней.</p>
+    <p class="hint">Ваш телефон увидят посетители сайта.</p>
     <button class="btn primary big" id="publish" type="submit">${icon('check')} Опубликовать</button>
   </fieldset>
 
@@ -412,17 +408,16 @@ ${errList.length ? html`<div class="alert" role="alert"><p><strong>Пожалу�
 
 export function donePage(ctx, { l }) {
   const body = html`
-<div class="done">
-  <p class="done-ico" aria-hidden="true">✅</p>
+<div class="hero">
+  ${art('done', 'hero-art big')}
   <h1>Объявление опубликовано!</h1>
-  <p class="lead">Объявление «${l.title}» уже видят ваши соседи. Ждите звонка.</p>
+  <p class="lead">«${l.title}» уже видят соседи. Ждите звонка.</p>
 </div>
 <div class="stack">
   <a class="btn primary big" href="/l/${l.id}">Посмотреть моё объявление</a>
   <a class="btn secondary big" href="/new">Разместить ещё одно</a>
   <a class="btn secondary big" href="/">На главную</a>
-</div>
-<p class="note">Объявление будет на сайте ${LISTING_DAYS} дней. Когда растение найдёт нового хозяина, уберите объявление в разделе «Мои объявления» — с этого же телефона или компьютера.</p>`;
+</div>`;
   return layout(ctx, { title: 'Объявление опубликовано', body, noindex: true });
 }
 
@@ -451,9 +446,9 @@ export function myPage(ctx, { items, now, flash }) {
 ${flash ? html`<p class="note ok" role="status">${flash}</p>` : ''}
 ${items.length
     ? html`<ul class="mylist">${items.map(row)}</ul>`
-    : html`<div class="card empty">
-        <p><strong>У вас пока нет объявлений.</strong></p>
-        <p>Здесь появятся объявления, которые вы разместите с этого телефона или компьютера.</p>
+    : html`<div class="empty">
+        ${art('empty', 'empty-art')}
+        <p class="empty-title">У вас пока нет объявлений</p>
       </div>`}
 <p class="after"><a class="btn primary big" href="/new">${icon('plus')} Разместить объявление</a></p>`;
   return layout(ctx, { title: 'Мои объявления', body, noindex: true });
@@ -512,8 +507,7 @@ export function helpPage(ctx) {
 
 export function messagePage(ctx, { title, text, status }) {
   const body = html`
-<h1>${title}</h1>
-<p class="lead">${text}</p>
+<div class="hero">${art('empty', 'hero-art')}<h1>${title}</h1><p class="lead">${text}</p></div>
 <p><a class="btn primary big" href="/">На главную</a></p>`;
   return layout(ctx, { title, body, noindex: true });
 }

@@ -17,6 +17,9 @@ test('главная: четыре большие кнопки и выбор г�
     assert.match(r.text, new RegExp(`<a class="tile[^"]*" href="${href.replace('?', '\\?')}">[\\s\\S]*?<span class="tile-name">${name}</span>`), name);
   }
   assert.equal(count(r.text, 'class="tile '), 4);
+  assert.equal(count(r.text, 'class="art tile-art"'), 4, 'у каждой плитки своя картинка');
+  assert.ok(!r.text.includes('tile-hint'), 'подписей-пояснений под кнопками нет');
+  assert.ok(!/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/u.test(r.text), 'системных эмодзи на главной нет');
   assert.match(r.text, /Выбрать город и район/);
   assert.match(r.text, /<html lang="ru">/);
 });
@@ -106,12 +109,12 @@ test('нельзя увести посетителя на чужой сайт ч
 test('крупный шрифт включается и выключается', async (t) => {
   const site = await startSite(); t.after(() => site.stop());
   const v = new Visitor(site.base);
-  assert.match((await v.get('/help')).text, /Текст крупнее/);
+  assert.match((await v.get('/help')).text, /aria-label="Текст крупнее"[^>]*>А\+</);
   const r = await v.get('/font?size=big&next=/help');
   assert.equal(r.location, '/help');
   const big = await v.get('/help');
   assert.match(big.text, /<html lang="ru" class="big">/);
-  assert.match(big.text, /Текст мельче/);
+  assert.match(big.text, /aria-label="Текст мельче"[^>]*>А−</);
   await v.get('/font?size=normal&next=/help');
   assert.match((await v.get('/help')).text, /<html lang="ru">/);
 });
@@ -156,8 +159,8 @@ test('продажа: объявление публикуется и видно 
   assert.match(list.text, /Цветы на продажу/);
   assert.match(list.text, /Фиалка узамбарская/);
   assert.match(list.text, /1\u00A0500\u00A0₽/);
-  assert.match(list.text, /Москва, Южный/);
-  assert.match(list.text, /Размещено сегодня/);
+  assert.match(list.text, /class="lcard-place">Москва, Южный</, 'город не выбран — место показано мелко');
+  assert.ok(!list.text.includes('Размещено'), 'даты в ленте нет');
   assert.ok(!list.text.includes('345-67-89'), 'телефона в ленте быть не должно');
 
   const page = await buyer.get(`/l/${res.id}`);
@@ -206,7 +209,7 @@ test('обмен и подарок: свои условия вместо цен�
   const all = await b.get('/list');
   for (const name of ['Герань', 'Алоэ', 'Кактус']) assert.match(all.text, new RegExp(name));
   assert.equal(count((await b.get('/list?type=sell')).text, 'class="lcard"'), 0);
-  assert.match((await b.get('/list?type=sell')).text, /пока нет объявлений о продаже/);
+  assert.match((await b.get('/list?type=sell')).text, /Пока пусто/);
   // неизвестный тип — это «все»
   assert.equal(count((await b.get('/list?type=hack')).text, 'class="lcard"'), 3);
 });
