@@ -4,6 +4,7 @@ import { CommandRouter } from '../src/commands/index.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
 import { createDb, createRepos, type Repos } from '../src/db/index.js';
 import { FaqHandler } from '../src/handlers/faq.js';
+import { ChatCleaner } from '../src/handlers/chatCleaner.js';
 import { WarnService } from '../src/handlers/warnService.js';
 import { MuteScheduler } from '../src/middlewares/muteScheduler.js';
 import type { BotIdentity, ChatRoles, InboundMessage } from '../src/ports.js';
@@ -60,6 +61,7 @@ beforeEach(() => {
     config: cfg,
     warns: new WarnService({ repos, gateway: gw, config: cfg, logger }),
     mutes: new MuteScheduler({ mutes: repos.mutes, gateway: gw, logger, now: () => now }),
+    cleaner: new ChatCleaner({ repos, gateway: gw, logger, delayMs: 0 }),
     announcements: new AnnouncementEngine({ repos, gateway: gw, logger }),
     faq: new FaqHandler({ repos, gateway: gw, config: cfg, logger }),
     logger,
@@ -235,6 +237,27 @@ describe('Настройки группы', () => {
     expect(repos.chats.get(CHAT).antilink).toBe(true);
     await router.dispatch(msg('!antilink off', ADMIN), true, null);
     expect(repos.chats.get(CHAT).antilink).toBe(false);
+  });
+
+  it('!soft on: на лимите варнов не исключает и видно в !settings; !soft off — снова исключает', async () => {
+    const warn = () =>
+      router.dispatch(msg('!warn @79005554433 флуд', ADMIN), true, rawMention('!warn @79005554433 флуд', [TARGET]));
+    await router.dispatch(msg('!soft on', ADMIN), true, null);
+    await router.dispatch(msg('!settings', ADMIN), true, null);
+    expect(gw.sentText()).toContain('Мягкий режим: вкл');
+    for (let i = 0; i < cfg.maxWarns; i++) await warn();
+    expect(repos.warns.get(CHAT, TARGET)).toBe(cfg.maxWarns);
+    expect(gw.removed).toEqual([]);
+    await router.dispatch(msg('!soft off', ADMIN), true, null);
+    await warn();
+    expect(gw.removed).toEqual([{ chatJid: CHAT, userJid: TARGET }]);
+  });
+
+  it('!clear без прав бота — отказ, ничего не удаляем', async () => {
+    botAdmin = false;
+    await router.dispatch(msg('!clear', ADMIN), true, null);
+    expect(gw.sentText()).toContain('мне нужны права администратора');
+    expect(gw.deleted).toEqual([]);
   });
 
   it('!antispam без аргумента показывает состояние', async () => {

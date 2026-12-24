@@ -29,4 +29,7 @@ function migrate(db: DB): void {
   if (cols.length > 0 && !cols.some((c) => c.name === 'subject')) {
     db.exec('ALTER TABLE chats ADD COLUMN subject TEXT');
   }
+  if (cols.length > 0 && !cols.some((c) => c.name === 'soft_mode')) {
+    db.exec('ALTER TABLE chats ADD COLUMN soft_mode INTEGER NOT NULL DEFAULT 0');
+  }
 }

@@ -4,6 +4,8 @@ export interface ChatSettings {
   antilink: boolean;
   antispam: boolean;
   welcomeEnabled: boolean;
+  /** Мягкий режим: варны выдаются, но бот никого не исключает сам. */
+  softMode: boolean;
   welcomeText: string;
 }
 
@@ -14,6 +16,7 @@ interface ChatRow {
   antilink: number;
   antispam: number;
   welcome_enabled: number;
+  soft_mode: number;
   welcome_text: string;
 }
 
@@ -21,6 +24,7 @@ const DEFAULTS: ChatSettings = {
   antilink: false,
   antispam: false,
   welcomeEnabled: false,
+  softMode: false,
   welcomeText: DEFAULT_WELCOME_TEXT,
 };
 
@@ -29,6 +33,7 @@ const TOGGLE_COLUMNS = {
   antilink: 'antilink',
   antispam: 'antispam',
   welcome: 'welcome_enabled',
+  soft: 'soft_mode',
 } as const;
 
 export type ToggleName = keyof typeof TOGGLE_COLUMNS;
@@ -46,6 +51,7 @@ export class ChatsRepo {
       antilink: row.antilink === 1,
       antispam: row.antispam === 1,
       welcomeEnabled: row.welcome_enabled === 1,
+      softMode: row.soft_mode === 1,
       welcomeText: row.welcome_text,
     };
   }

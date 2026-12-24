@@ -3,6 +3,7 @@ import type { AnnouncementEngine } from '../announcements/engine.js';
 import type { AppConfig } from '../config.js';
 import type { Repos } from '../db/index.js';
 import type { FaqHandler } from '../handlers/faq.js';
+import type { ChatCleaner } from '../handlers/chatCleaner.js';
 import type { MuteScheduler } from '../middlewares/muteScheduler.js';
 import type { BotIdentity, ChatRoles, GroupGateway, InboundMessage } from '../ports.js';
 import type { WarnService } from '../handlers/warnService.js';
@@ -26,6 +27,7 @@ export interface CommandDeps {
   config: AppConfig;
   warns: WarnService;
   mutes: MuteScheduler;
+  cleaner: ChatCleaner;
   announcements: AnnouncementEngine;
   faq: FaqHandler;
   logger: Logger;

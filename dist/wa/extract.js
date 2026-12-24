@@ -142,4 +142,22 @@ export function getQuotedParticipant(raw) {
     const p = ctx?.participant;
     return typeof p === 'string' && p.length > 0 ? p : null;
 }
+/** Служебные сообщения: в чате их не видно, удалять нечего. */
+const SERVICE_KEYS = new Set([
+    'protocolMessage', 'senderKeyDistributionMessage', 'messageContextInfo', 'reactionMessage', 'encReactionMessage',
+    'pinInChatMessage', 'keepInChatMessage', 'pollUpdateMessage', 'encCommentMessage', 'secretEncryptedMessage',
+]);
+/** Видимое сообщение чата, а не реакция, голос в опросе, закрепление и т. п. */
+export function isChatContent(raw) {
+    const msg = isRecord(raw) ? raw.message : null;
+    return isRecord(msg) && Object.keys(msg).some((k) => msg[k] != null && !SERVICE_KEYS.has(k)) && !isEditEnvelope(raw);
+}
+/** id сообщения, которое отправитель или админ удалил у всех; null — это не удаление. */
+export function revokedMessageId(raw) {
+    const msg = isRecord(raw) ? raw.message : null;
+    const protocol = isRecord(msg) ? msg.protocolMessage : null;
+    if (!isRecord(protocol) || protocol.type !== 0 || !isRecord(protocol.key))
+        return null; // 0 = REVOKE
+    return typeof protocol.key.id === 'string' ? protocol.key.id : null;
+}
 //# sourceMappingURL=extract.js.map

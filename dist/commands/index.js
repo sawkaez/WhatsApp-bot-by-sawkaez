@@ -105,6 +105,7 @@ export class CommandRouter {
                 config: d.config,
                 warns: d.warns,
                 mutes: d.mutes,
+                cleaner: d.cleaner,
                 announcements: d.announcements,
                 faq: d.faq,
                 logger: d.logger,

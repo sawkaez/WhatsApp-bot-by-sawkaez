@@ -4,6 +4,7 @@ import { CommandRouter } from '../src/commands/index.js';
 import { loadConfig, type AppConfig } from '../src/config.js';
 import { createDb, createRepos, type Repos } from '../src/db/index.js';
 import { FaqHandler } from '../src/handlers/faq.js';
+import { ChatCleaner } from '../src/handlers/chatCleaner.js';
 import { WarnService } from '../src/handlers/warnService.js';
 import { MuteScheduler } from '../src/middlewares/muteScheduler.js';
 import type { BotIdentity, ChatRoles, InboundMessage } from '../src/ports.js';
@@ -52,6 +53,7 @@ beforeEach(() => {
     config: cfg,
     warns: new WarnService({ repos, gateway: gw, config: cfg, logger }),
     mutes: new MuteScheduler({ mutes: repos.mutes, gateway: gw, logger }),
+    cleaner: new ChatCleaner({ repos, gateway: gw, logger, delayMs: 0 }),
     announcements: new AnnouncementEngine({ repos, gateway: gw, logger }),
     faq: new FaqHandler({ repos, gateway: gw, config: cfg, logger }),
     logger,

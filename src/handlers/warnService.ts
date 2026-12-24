@@ -22,7 +22,8 @@ export interface WarnServiceDeps {
 /**
  * Единая точка выдачи предупреждений — используется и автомодерацией,
  * и командой !warn. Инкапсулирует эскалацию: при достижении лимита
- * пользователь исключается из группы, счётчик сбрасывается.
+ * пользователь исключается из группы, счётчик сбрасывается
+ * (в мягком режиме группы — решение остаётся за админами).
  */
 export class WarnService {
   /** Серийная цепочка на (chat,user): параллельные applyWarn не должны дважды кикать. */
@@ -69,6 +70,15 @@ export class WarnService {
       await this.safeSend(
         chatJid,
         `⚠️ ${tag} получил(а) предупреждение ${count}/${config.maxWarns}.\nПричина: ${reason}`,
+        [targetJid],
+      );
+      return { count, kicked: false };
+    }
+
+    if (repos.chats.get(chatJid).softMode) {
+      await this.safeSend(
+        chatJid,
+        `⚠️ ${tag}: предупреждений уже ${count} (лимит ${config.maxWarns}).\nПричина: ${reason}\nВключён мягкий режим: никого не исключаю, решают администраторы.`,
         [targetJid],
       );
       return { count, kicked: false };

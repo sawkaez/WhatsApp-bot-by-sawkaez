@@ -1,3 +1,4 @@
+import { CLEAR_DEFAULT, CLEAR_MAX } from '../handlers/chatCleaner.js';
 import { extractReason, resolveTargets } from './args.js';
 import { getMentions, getQuotedParticipant } from '../wa/extract.js';
 import { parseWhitelistDomain } from '../filters/linkFilter.js';
@@ -171,6 +172,36 @@ export const unmuteCommand = {
         return '🔊 Чат открыт — все могут писать.';
     },
 };
+/* ---------- Очистка чата ---------- */
+export const clearCommand = {
+    name: 'clear',
+    description: 'удалить последние сообщения у всех',
+    groupOnly: true,
+    adminOnly: true,
+    needsBotAdmin: true,
+    async run(ctx, deps) {
+        const arg = ctx.parsed.args[0]?.toLowerCase();
+        const limit = arg === undefined ? CLEAR_DEFAULT : arg === 'all' || arg === 'все' ? CLEAR_MAX : parsePositiveInt(arg);
+        if (!limit) {
+            return `ℹ️ Формат: ${deps.config.prefix}clear [сколько] — например, ${deps.config.prefix}clear 20 или ${deps.config.prefix}clear all (до ${CLEAR_MAX}).`;
+        }
+        if (deps.cleaner.isBusy(ctx.chatJid))
+            return '⏳ Очистка уже идёт.';
+        // Саму команду убираем отдельно, чтобы она не вошла в счёт.
+        const { msg } = ctx;
+        deps.repos.messageLog.remove(ctx.chatJid, msg.messageId);
+        await deps.gateway
+            .deleteMessage(ctx.chatJid, msg.messageId, msg.senderJid, msg.fromMe, msg.rawKey)
+            .catch(() => undefined);
+        const result = await deps.cleaner.clear(ctx.chatJid, limit, ctx.senderJid);
+        if (!result)
+            return '⏳ Очистка уже идёт.';
+        if (result.deleted === 0 && result.failed === 0) {
+            return 'ℹ️ Удалять нечего: я вижу только сообщения, пришедшие при мне за последние 60 часов.';
+        }
+        return `🧹 Удалено сообщений: ${result.deleted}.${result.failed > 0 ? ` Не удалось: ${result.failed}.` : ''}`;
+    },
+};
 /* ---------- Переключатели ---------- */
 function toggleCommand(name, label) {
     return {
@@ -183,7 +214,7 @@ function toggleCommand(name, label) {
             const arg = ctx.parsed.args[0]?.toLowerCase();
             if (arg !== 'on' && arg !== 'off') {
                 const cur = deps.repos.chats.get(ctx.chatJid);
-                const state = name === 'antilink' ? cur.antilink : name === 'antispam' ? cur.antispam : cur.welcomeEnabled;
+                const state = name === 'antilink' ? cur.antilink : name === 'antispam' ? cur.antispam : name === 'soft' ? cur.softMode : cur.welcomeEnabled;
                 return `ℹ️ ${label} сейчас: ${state ? 'включено ✅' : 'выключено ❌'}. Изменить: ${deps.config.prefix}${name} on|off`;
             }
             deps.repos.chats.setToggle(ctx.chatJid, name, arg === 'on');
@@ -194,6 +225,7 @@ function toggleCommand(name, label) {
 export const antilinkCommand = toggleCommand('antilink', 'Анти-ссылки');
 export const antispamCommand = toggleCommand('antispam', 'Анти-спам');
 export const welcomeCommand = toggleCommand('welcome', 'Приветствия');
+export const softCommand = toggleCommand('soft', 'Мягкий режим (варны без исключения)');
 /* ---------- Стоп-слова ---------- */
 export const addwordCommand = {
     name: 'addword',
@@ -330,7 +362,7 @@ export const settingsCommand = {
             `• Стоп-слова: ${words > 0 ? `вкл ✅ (${words} шт.)` : 'выкл ❌ (список пуст)'}`,
             `• Приветствия: ${on(s.welcomeEnabled)}`,
             `• Шаблон: «${s.welcomeText}»`,
-            `• Варнов до кика: ${deps.config.maxWarns}`,
+            s.softMode ? '• Мягкий режим: вкл ✅ (сам никого не исключаю)' : `• Варнов до кика: ${deps.config.maxWarns}`,
         ].join('\n');
     },
 };
