@@ -29,13 +29,13 @@ test('один файл: открывается с диска и проходи�
   const file = await buildDemo();
   const html = fs.readFileSync(file, 'utf8');
   assert.ok(!/<(script|link|img)[^>]+(src|href)="(https?:)?\/\//.test(html), 'файл ничего не грузит из интернета');
-  assert.ok(html.length < 300_000, `файл небольшой: ${html.length}`);
+  assert.ok(html.length < 2_500_000, `файл с картинками внутри не больше 2,5 МБ: ${html.length}`);
 
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'cvety-demo-'));
   const photoPath = path.join(tmp, 'fialka.jpg');
   fs.writeFileSync(photoPath, await jpeg({ width: 3000, height: 2000, color: '#7b4fa3' }));
   const profile = path.join(tmp, 'profile');
-  const context = await chromium.launchPersistentContext(profile, { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, locale: 'ru-RU' });
+  const context = await chromium.launchPersistentContext(profile, { viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, locale: 'ru-RU', reducedMotion: 'reduce' });
   t.after(async () => { await context.close(); fs.rmSync(tmp, { recursive: true, force: true }); });
   const page = context.pages()[0] ?? await context.newPage();
   const errors = [];
@@ -52,7 +52,7 @@ test('один файл: открывается с диска и проходи�
 
   // лента с примерами, карточка, телефон
   await page.getByRole('link', { name: /Купить цветы/ }).click();
-  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Фиалка узамбарская', 'Рассада помидоров']);
+  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Фиалка узамбарская', 'Монстера', 'Орхидея', 'Рассада помидоров']);
   assert.ok(await page.locator('.lcard-img').first().evaluate((img) => img.complete && img.naturalWidth > 0), 'картинки примеров видны');
   await checkPage(page, 'лента');
   await page.getByRole('link', { name: /Фиалка узамбарская/ }).click();
@@ -115,7 +115,7 @@ test('один файл: открывается с диска и проходи�
   await page.getByRole('link', { name: 'Главная' }).click();
   await page.getByRole('link', { name: /Обменяться цветами/ }).click();
   await page.getByRole('link', { name: /Посмотреть, что предлагают/ }).click();
-  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Герань красная']);
+  assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Герань красная', 'Каланхоэ']);
   await page.getByRole('link', { name: 'Дарят', exact: true }).click();
   assert.deepEqual(await page.locator('.lcard-title').allTextContents(), ['Алоэ', 'Декабрист']);
   await page.getByRole('link', { name: /Текст крупнее/ }).click();
@@ -132,7 +132,7 @@ test('один файл: работает и там, где память бра�
   const file = await buildDemo();
   const browser = await chromium.launch();
   t.after(() => browser.close());
-  const page = await (await browser.newContext({ viewport: { width: 390, height: 780 } })).newPage();
+  const page = await (await browser.newContext({ viewport: { width: 390, height: 780 }, reducedMotion: 'reduce' })).newPage();
   const errors = [];
   page.on('pageerror', (e) => errors.push(String(e)));
   // как во встроенном окне просмотра: localStorage и история запрещены

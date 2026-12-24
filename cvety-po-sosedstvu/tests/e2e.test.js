@@ -13,7 +13,8 @@ let chromium = null;
 try { ({ chromium } = require('playwright')); } catch { /* нет Playwright — пропускаем */ }
 const axeSource = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const SHOTS = process.env.SHOTS_DIR || '';
-const PHONE = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ru-RU' };
+// Обычные проверки идут с выключенным движением (так страница сразу в конечном виде); само движение проверяет отдельный тест внизу.
+const PHONE = { viewport: { width: 390, height: 780 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, locale: 'ru-RU', reducedMotion: 'reduce' };
 
 async function shot(page, name) {
   if (!SHOTS) return;
@@ -63,6 +64,28 @@ async function setup(t, contextOptions = {}, siteOptions = {}) {
 }
 
 const skip = chromium ? false : 'Playwright не установлен';
+
+/** Пока страница ждёт следующую, заглянуть в неё снаружи нельзя — поэтому она сама записывает, что показала. */
+async function watchLoader(page) {
+  await page.evaluate(() => {
+    let t0 = performance.now();
+    document.addEventListener('click', () => { t0 = performance.now(); }, true); // время считаем от нажатия
+    const seen = {};
+    const look = () => {
+      for (const [key, sel] of [['bar', '.navbar.on'], ['veil', '.veil.on'], ['going', '.is-going'], ['spinner', '.is-busy .spinner']]) {
+        const el = document.querySelector(sel);
+        if (!el) continue;
+        if (!(key in seen)) seen[key] = { at: Math.round(performance.now() - t0), text: el.textContent.trim(), shown: false };
+        const cs = getComputedStyle(el); // завеса проявляется плавно, поэтому смотрим и позже
+        if (cs.visibility === 'visible' && Number(cs.opacity) > 0.5) seen[key].shown = true;
+      }
+      sessionStorage.setItem('loader-seen', JSON.stringify(seen));
+    };
+    new MutationObserver(look).observe(document.documentElement, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+    setInterval(look, 50);
+  });
+}
+const loaderSeen = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('loader-seen') || '{}'));
 
 test('продажа с телефона: от главной до звонка покупателя', { skip }, async (t) => {
   const { site, browser, page, errors, photoPath } = await setup(t);
@@ -381,7 +404,7 @@ test('крупный шрифт, узкий экран и компьютер: н
   await shot(page, '42-big-320-price');
 
   // компьютер
-  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: site.base, locale: 'ru-RU' })).newPage();
+  const desk = await (await browser.newContext({ viewport: { width: 1280, height: 800 }, baseURL: site.base, locale: 'ru-RU', reducedMotion: 'reduce' })).newPage();
   for (const [url, name] of [['/', 'главная'], ['/list', 'лента'], ['/l/1', 'объявление'], ['/help', 'помощь']]) {
     await desk.goto(url);
     await checkLayout(desk, `${name}, компьютер`);
@@ -424,4 +447,90 @@ test('управление с клавиатуры: форму можно про
   await page.waitForURL(/\/done\/\d+/);
   const row = site.db.adminAll()[0];
   assert.deepEqual([row.title, row.type, row.phone], ['Бегония', 'swap', '+73812223344']);
+});
+
+test('движение и индикаторы загрузки', { skip }, async (t) => {
+  const { site, browser, page, errors, photoPath } = await setup(t, { reducedMotion: 'no-preference' }, { limits: { postsPerHour: 100 } });
+  const { Visitor } = await import('./helpers.js');
+  const seller = new Visitor(site.base);
+  for (let i = 1; i <= 6; i++) { site.clock.t += 60_000; await seller.publish({ title: `Цветок ${i}` }); }
+  const style = (sel, prop) => page.locator(sel).first().evaluate((el, p) => getComputedStyle(el)[p], prop);
+
+  // главная: зелень в шапке покачивается, плитки появляются, нижние блоки ждут прокрутки
+  await page.goto('/');
+  assert.match(await style('.top-vine img', 'animationName'), /sway/);
+  assert.match(await style('.tile', 'animationName'), /pop/);
+  assert.ok(await page.locator('.reveal').count() > 0, 'есть блоки, которые появятся при прокрутке');
+  assert.equal(await style('.reveal:not(.in)', 'opacity'), '0');
+  await page.waitForFunction(() => [...document.querySelectorAll('.tile')].every((el) => getComputedStyle(el).opacity === '1'));
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await page.mouse.wheel(0, 4000);
+  await page.waitForFunction(() => {
+    const below = [...document.querySelectorAll('.reveal')].filter((el) => el.getBoundingClientRect().top < window.innerHeight * 0.9);
+    return below.length > 0 && below.every((el) => el.classList.contains('in') && getComputedStyle(el).opacity === '1');
+  });
+  // фотографии объявлений загрузились и показаны
+  await page.waitForFunction(() => [...document.querySelectorAll('.lcard-img')].every((img) => img.complete && !img.classList.contains('is-loading')));
+
+  // медленный переход: сначала полоска сверху, потом цветок с надписью; на новой странице их нет
+  await page.goto('/');
+  await page.route('**/help', async (route) => { await new Promise((r) => setTimeout(r, 1800)); await route.continue(); });
+  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  await watchLoader(page);
+  await page.getByRole('link', { name: 'Как пользоваться сайтом' }).click();
+  await page.getByRole('heading', { name: 'Как пользоваться сайтом' }).waitFor();
+  let seen = await loaderSeen(page);
+  assert.ok(seen.going, 'нажатая кнопка показывает, что нажатие принято');
+  assert.ok(seen.bar && seen.bar.at < 700, `полоска загрузки появилась быстро: ${JSON.stringify(seen.bar)}`);
+  assert.ok(seen.veil && seen.veil.shown && seen.veil.at >= 800 && seen.veil.at < 1800, `цветок появился, когда ждать пришлось долго: ${JSON.stringify(seen.veil)}`);
+  assert.equal(seen.veil.text, 'Загружаем…');
+  assert.equal(await page.locator('.veil.on, .navbar.on').count(), 0);
+  await page.unroute('**/help');
+
+  // форма: шаги сменяются с движением вперёд и назад, на «Опубликовать» — кружок ожидания
+  await page.goto('/city/set?city=' + encodeURIComponent('Казань'));
+  await page.goto('/district/set?d=' + encodeURIComponent('Советский'));
+  await page.goto('/new?type=gift');
+  await page.setInputFiles('#photo', photoPath);
+  await page.locator('#photo-status', { hasText: 'Фотография готова' }).waitFor();
+  await page.click('#next');
+  assert.match(await style('.step:not([hidden])', 'animationName'), /step-next/);
+  await page.click('#back');
+  assert.match(await style('.step:not([hidden])', 'animationName'), /step-back/);
+  await page.click('#next');
+  await page.fill('#title', 'Алоэ');
+  await page.click('#next');
+  await page.fill('#phone', '8 912 345-67-89');
+  await page.click('#next');
+  await page.route('**/new', async (route) => { await new Promise((r) => setTimeout(r, 700)); await route.continue(); });
+  await page.click('#publish');
+  await page.locator('#publish.is-busy .spinner').waitFor({ state: 'visible', timeout: 600 });
+  assert.match(await style('#publish .spinner', 'animationName'), /spin/);
+  assert.match(await page.locator('#publish').textContent(), /Отправляем/);
+
+  // «Готово»: падают лепестки
+  await page.waitForURL(/\/done\/\d+$/);
+  await page.locator('.hero-done').waitFor();
+  assert.equal(await page.locator('.petals .petal').count(), 18);
+  assert.match(await style('.petal', 'animationName'), /petal/);
+  assert.deepEqual(errors, []);
+});
+
+test('если в телефоне включено «уменьшить движение», страница стоит спокойно', { skip }, async (t) => {
+  const { site, page, errors } = await setup(t, {}, { limits: { postsPerHour: 100 } });
+  const { Visitor } = await import('./helpers.js');
+  const seller = new Visitor(site.base);
+  for (let i = 1; i <= 6; i++) { site.clock.t += 60_000; await seller.publish({ title: `Цветок ${i}` }); }
+  await page.goto('/');
+  const moving = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => getComputedStyle(el).animationName !== 'none').map((el) => el.className || el.tagName));
+  assert.deepEqual(moving, [], 'ничего не движется');
+  assert.equal(await page.locator('.reveal').count(), 0, 'ничего не спрятано до прокрутки');
+  // но индикатор загрузки при медленном переходе всё равно виден
+  await page.route('**/help', async (route) => { await new Promise((r) => setTimeout(r, 1800)); await route.continue(); });
+  await watchLoader(page);
+  await page.getByRole('link', { name: 'Как пользоваться сайтом' }).click();
+  await page.getByRole('heading', { name: 'Как пользоваться сайтом' }).waitFor();
+  const seen = await loaderSeen(page);
+  assert.ok(seen.veil && seen.veil.shown, `цветок с надписью «Загружаем…» показан: ${JSON.stringify(seen)}`);
+  assert.deepEqual(errors, []);
 });

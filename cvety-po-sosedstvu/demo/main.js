@@ -3,7 +3,6 @@
 import * as views from '../src/views.js';
 import { TYPES, LISTING_DAYS, validateListing, formatPhone } from '../src/validate.js';
 import { cityNames, findCity, canonCity, canonDistrict, placeKey } from '../src/cities.js';
-import { plantSvg } from './plants.js';
 
 const DAY = 24 * 60 * 60 * 1000;
 const PAGE_SIZE = 12;
@@ -30,14 +29,27 @@ const storageWorks = (() => {
 function persisted() { return storageWorks && memory === null; }
 
 // ── Примеры объявлений, чтобы лента не была пустой ──────────────────────────
+// Картинки вложены в файл при сборке (scripts/build-demo.mjs). Превращаем их в адреса, которые понимает <img>.
+function toUrl(dataUrl) {
+  try {
+    const [head, b64] = dataUrl.split(',');
+    const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+    return URL.createObjectURL(new Blob([bytes], { type: head.slice(5, head.indexOf(';')) }));
+  } catch { return dataUrl; }
+}
+const IMAGES = Object.fromEntries(Object.entries(window.CVETY_IMG || {}).map(([name, data]) => [name, toUrl(data)]));
+
 const SEEDS = [
   { id: 1, type: 'sell', title: 'Фиалка узамбарская', description: 'Цветёт почти круглый год. Возраст два года, в горшке.', price: 150, swap_for: '', art: 'violet', age: 2 },
   { id: 2, type: 'swap', title: 'Герань красная', description: 'Пышный куст, цветёт всё лето.', price: null, swap_for: 'на фикус или декабрист', art: 'geranium', age: 5 },
+  { id: 6, type: 'sell', title: 'Монстера', description: 'Взрослое растение, листья уже резные.', price: 500, swap_for: '', art: 'monstera', age: 9 },
+  { id: 7, type: 'sell', title: 'Орхидея', description: 'Цветёт второй раз за год.', price: 800, swap_for: '', art: 'orchid', age: 15 },
   { id: 3, type: 'gift', title: 'Алоэ', description: 'Отдам в добрые руки.', price: null, swap_for: '', art: 'aloe', age: 26 },
-  { id: 4, type: 'sell', title: 'Рассада помидоров', description: 'Сорт «Бычье сердце», десять штук в стаканчиках.', price: 300, swap_for: '', art: 'seedlings', age: 50 },
+  { id: 8, type: 'swap', title: 'Каланхоэ', description: 'Цветёт оранжевыми шапками.', price: null, swap_for: 'на любое цветущее растение', art: 'kalanchoe', age: 33 },
+  { id: 4, type: 'sell', title: 'Рассада помидоров', description: 'Сорт «Бычье сердце», в стаканчиках.', price: 300, swap_for: '', art: 'seedlings', age: 50 },
   { id: 5, type: 'gift', title: 'Декабрист', description: 'Разросся, делюсь отростками.', price: null, swap_for: '', art: 'christmas', age: 74 },
 ];
-const SEED_PHOTOS = Object.fromEntries(SEEDS.map((s) => [`seed${s.id}`, 'data:image/svg+xml,' + encodeURIComponent(plantSvg(s.art))]));
+const SEED_PHOTOS = Object.fromEntries(SEEDS.map((s) => [`seed${s.id}`, IMAGES['plant-' + s.art] || '']));
 
 /** Примеры «живут» в том городе, который выбрал посетитель. */
 function seedRows(s, now) {
@@ -230,6 +242,10 @@ function show(html) {
     img.setAttribute('src', photoUrl(s, name));
   }
   for (const a of doc.querySelectorAll('a[href^="/uploads/"]')) a.removeAttribute('href');
+  for (const img of doc.querySelectorAll('img[src^="/static/img/"]')) {
+    const name = img.getAttribute('src').replace(/^\/static\/img\//, '').replace(/\.webp.*$/, '');
+    img.setAttribute('src', IMAGES[name] || '');
+  }
   const note = doc.createElement('p');
   note.className = 'demo-note';
   note.textContent = persisted()
@@ -239,8 +255,9 @@ function show(html) {
   document.documentElement.className = 'js' + (s.big ? ' big' : '');
   document.title = doc.title;
   document.body.replaceChildren(...[...doc.body.childNodes].map((n) => document.importNode(n, true)));
-  window.cvetyInitForm?.();
   window.scrollTo(0, 0);
+  window.cvetyInitForm?.();
+  window.cvetyInitPage?.();
 }
 
 let current = '/';

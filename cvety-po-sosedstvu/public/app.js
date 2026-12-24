@@ -1,4 +1,5 @@
-/* Цветы по соседству: пошаговая форма объявления и подготовка фотографии. Без скрипта сайт тоже работает. */
+/* Цветы по соседству: пошаговая форма объявления, подготовка фотографии, движение и индикаторы загрузки.
+   Без скрипта сайт тоже работает. */
 (function () {
   'use strict';
   document.documentElement.classList.add('js');
@@ -59,6 +60,137 @@
   }
 
   function formatPrice(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0') + '\u00A0₽'; }
+
+  // ── Движение и индикаторы загрузки ─────────────────────────────────────────
+  var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+  var veil = null, navbar = null, veilTimer = 0, barTimer = 0, giveUpTimer = 0;
+
+  function spinner() {
+    var s = document.createElement('span');
+    s.className = 'spinner';
+    s.setAttribute('aria-hidden', 'true');
+    return s;
+  }
+  /** Кружок ожидания на кнопке, пока идёт отправка. */
+  function busy(btn, on) {
+    if (!btn) return;
+    var old = btn.querySelector('.spinner');
+    if (old) old.remove();
+    btn.classList.toggle('is-busy', !!on);
+    if (on) btn.insertBefore(spinner(), btn.firstChild);
+  }
+  function flower() {
+    var petals = '';
+    for (var i = 0; i < 6; i++) petals += '<ellipse rx="11" ry="21" cy="-25" fill="' + (i % 2 ? '#dd9167' : '#c56a3e') + '" transform="rotate(' + i * 60 + ')"/>';
+    return '<svg viewBox="-50 -50 100 100" aria-hidden="true" focusable="false">' + petals + '<circle r="11" fill="#efb548"/></svg>';
+  }
+  /** Показывает, что страница загружается: сразу полоска сверху, а если ждать долго — цветок на весь экран. */
+  function loading(on) {
+    clearTimeout(veilTimer); clearTimeout(barTimer); clearTimeout(giveUpTimer);
+    if (!on) {
+      if (veil) veil.classList.remove('on');
+      if (navbar) navbar.classList.remove('on');
+      Array.prototype.forEach.call(document.querySelectorAll('.is-going'), function (el) { el.classList.remove('is-going'); });
+      return;
+    }
+    if (!veil || !veil.isConnected) {
+      veil = document.createElement('div');
+      veil.className = 'veil';
+      veil.setAttribute('role', 'status');
+      veil.innerHTML = flower() + '<span>Загружаем…</span>';
+      veil.addEventListener('click', function () { loading(false); });
+      navbar = document.createElement('div');
+      navbar.className = 'navbar';
+      document.body.appendChild(navbar);
+      document.body.appendChild(veil);
+    }
+    barTimer = setTimeout(function () { navbar.classList.add('on'); }, 120);
+    veilTimer = setTimeout(function () { veil.classList.add('on'); }, 900);
+    giveUpTimer = setTimeout(function () { loading(false); }, 15000); // страница так и не открылась — не держим человека за завесой
+  }
+
+  document.addEventListener('click', function (e) {
+    if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    var a = e.target.closest ? e.target.closest('a[href]') : null;
+    if (!a || a.target === '_blank' || a.hasAttribute('download')) return;
+    var href = a.getAttribute('href');
+    if (!href || href.charAt(0) !== '/') return; // «tel:» и «#main» страницу не меняют
+    a.classList.add('is-going');
+    loading(true);
+  });
+  document.addEventListener('submit', function (e) {
+    if (e.defaultPrevented || e.target.id === 'new-form') return; // у пошаговой формы свой индикатор
+    busy(e.target.querySelector('button[type="submit"]'), true);
+    loading(true);
+  });
+
+  /** Пока фотография грузится, на её месте переливается заглушка; потом фотография мягко проявляется. */
+  function watchImages() {
+    Array.prototype.forEach.call(document.querySelectorAll('.lcard-img, .listing .photo img, .my-img'), function (img) {
+      if (img.complete) return;
+      img.classList.add('is-loading');
+      var done = function () { img.classList.remove('is-loading'); img.classList.add('is-loaded'); };
+      img.addEventListener('load', done);
+      img.addEventListener('error', done);
+    });
+  }
+
+  /** То, что ниже экрана, проявляется, когда до него долистали (или перескочили через него). */
+  var revealQueued = false;
+  function revealNow() {
+    revealQueued = false;
+    var edge = window.innerHeight * 0.94;
+    Array.prototype.forEach.call(document.querySelectorAll('.reveal:not(.in)'), function (el) {
+      if (el.getBoundingClientRect().top < edge) el.classList.add('in');
+    });
+  }
+  function revealSoon() {
+    if (revealQueued) return;
+    revealQueued = true;
+    (window.requestAnimationFrame || setTimeout)(revealNow);
+  }
+  function revealOnScroll() {
+    if (calm) return;
+    var edge = window.innerHeight * 0.96;
+    Array.prototype.forEach.call(document.querySelectorAll('main > *, .lgrid > li, .tip-tile, .mylist > li, .choices > li, .more > .btn'), function (el) {
+      if (el.id === 'new-form' || el.getBoundingClientRect().top < edge) return;
+      el.classList.add('reveal');
+    });
+  }
+  if (!calm) {
+    window.addEventListener('scroll', revealSoon, { passive: true });
+    window.addEventListener('resize', revealSoon);
+    document.addEventListener('focusin', revealSoon);
+  }
+
+  /** «Объявление опубликовано»: сверху один раз падают лепестки. */
+  function petals() {
+    if (calm || !document.querySelector('.hero-done')) return;
+    var box = document.createElement('div');
+    box.className = 'petals';
+    box.setAttribute('aria-hidden', 'true');
+    var colors = ['#dc7890', '#f1aab9', '#c56a3e', '#efb548', '#8566bd', '#78b06c'];
+    for (var i = 0; i < 18; i++) {
+      var p = document.createElement('span');
+      p.className = 'petal fall';
+      p.style.left = Math.round(Math.random() * 96) + '%';
+      p.style.background = colors[i % colors.length];
+      p.style.setProperty('--dx', Math.round(Math.random() * 120 - 60) + 'px');
+      p.style.setProperty('--rot', Math.round(Math.random() * 540 - 270) + 'deg');
+      p.style.setProperty('--dur', (3.2 + Math.random() * 2.4).toFixed(2) + 's');
+      p.style.setProperty('--delay', (Math.random() * 1.3).toFixed(2) + 's');
+      box.appendChild(p);
+    }
+    document.body.appendChild(box);
+    setTimeout(function () { box.remove(); }, 8000);
+  }
+
+  function initPage() {
+    loading(false);
+    watchImages();
+    revealOnScroll();
+    petals();
+  }
 
   function initForm() {
     var form = document.getElementById('new-form');
@@ -194,7 +326,10 @@
       if (!file) return;
       clearError();
       photoBusy = true;
-      photoStatus.textContent = 'Готовим фотографию… Подождите.';
+      photoStatus.textContent = '';
+      photoStatus.appendChild(spinner());
+      photoStatus.appendChild(document.createTextNode('Готовим фотографию… Подождите.'));
+      photoStatus.classList.add('busy');
       shrinkPhoto(file).catch(function () {
         // не получилось уменьшить — отправим как есть, если файл не огромный
         if (/^image\//.test(file.type) && file.size <= MAX_ORIGINAL) return file;
@@ -207,8 +342,10 @@
         preview.hidden = false;
         var loc = $('loc-inline');
         if (loc) loc.hidden = true;
+        photoStatus.classList.remove('busy');
         photoStatus.textContent = 'Фотография готова';
       }, function () {
+        photoStatus.classList.remove('busy');
         photoStatus.textContent = '';
         showError('Не получилось открыть эту фотографию. Пожалуйста, сделайте или выберите другую.');
       }).then(function () {
@@ -222,10 +359,12 @@
     next.addEventListener('click', function () {
       clearError();
       if (!check(current)) return;
+      form.setAttribute('data-dir', 'next');
       var list = order();
       show(list[Math.min(list.indexOf(current) + 1, list.length - 1)]);
     });
     back.addEventListener('click', function () {
+      form.setAttribute('data-dir', 'back');
       var list = order();
       show(list[Math.max(list.indexOf(current) - 1, 0)]);
     });
@@ -246,6 +385,7 @@
       publish.disabled = on;
       back.disabled = on;
       publish.lastChild.textContent = on ? ' Отправляем… Подождите' : ' Опубликовать';
+      busy(publish, on);
     }
 
     form.addEventListener('submit', function (e) {
@@ -297,8 +437,11 @@
   // Вернулись кнопкой «назад» на уже отправленную форму — открываем её заново, чистой.
   window.addEventListener('pageshow', function (e) {
     if (e.persisted && document.getElementById('new-form')) window.location.reload();
+    if (e.persisted) loading(false);
   });
 
   window.cvetyInitForm = initForm;
+  window.cvetyInitPage = initPage;
   ready(initForm);
+  ready(initPage);
 })();

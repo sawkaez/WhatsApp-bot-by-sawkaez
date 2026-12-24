@@ -575,3 +575,25 @@ test('страницы советов и шрифт', async (t) => {
     assert.equal(Buffer.from(await font.arrayBuffer()).subarray(0, 4).toString(), 'wOF2', f);
   }
 });
+
+test('картинки сайта лежат на самом сайте и отдаются', async (t) => {
+  const site = await startSite(); t.after(() => site.stop());
+  const v = new Visitor(site.base);
+  const seen = new Set();
+  for (const url of ['/', '/exchange', '/tips/podkormka', '/tips/bolezni', '/tips/peresadka']) {
+    const r = await v.get(url);
+    for (const m of r.text.matchAll(/<img class="art[^"]*" src="(\/static\/img\/[\w-]+\.webp\?v=\d+)" alt="" width="(\d+)" height="(\d+)"/g)) seen.add(m.slice(1).join(' '));
+  }
+  await v.get('/city/set?city=' + encodeURIComponent('Казань'));
+  const form = await v.get('/new');
+  for (const m of form.text.matchAll(/<img class="art[^"]*" src="(\/static\/img\/[\w-]+\.webp\?v=\d+)" alt="" width="(\d+)" height="(\d+)"/g)) seen.add(m.slice(1).join(' '));
+  assert.ok(seen.size >= 12, `картинок: ${seen.size}`);
+  for (const item of seen) {
+    const [src, w, h] = item.split(' ');
+    const res = await fetch(site.base + src);
+    assert.equal(res.status, 200, src);
+    assert.equal(res.headers.get('content-type'), 'image/webp', src);
+    const meta = await sharp(Buffer.from(await res.arrayBuffer())).metadata();
+    assert.deepEqual([meta.width, meta.height], [Number(w), Number(h)], `размер в разметке совпадает с файлом: ${src}`);
+  }
+});

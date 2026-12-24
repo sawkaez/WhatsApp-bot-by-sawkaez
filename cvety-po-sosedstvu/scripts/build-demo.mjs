@@ -19,6 +19,13 @@ export async function buildDemo() {
   const css = read('public/style.css').replace(/url\("?fonts\/([\w.-]+)"?\)/g, font) + `
 .demo-note { margin: 2rem 0 0; color: var(--muted); font-size: 0.85rem; text-align: center; }
 `;
+  // картинки сайта и растения для объявлений-примеров вкладываем в файл
+  const images = {};
+  for (const dir of ['public/img', 'demo/img']) {
+    for (const f of fs.readdirSync(path.join(root, dir)).filter((x) => x.endsWith('.webp')).sort()) {
+      images[f.replace(/\.webp$/, '')] = `data:image/webp;base64,${fs.readFileSync(path.join(root, dir, f)).toString('base64')}`;
+    }
+  }
   const html = `<!doctype html>
 <html lang="ru">
 <head>
@@ -29,9 +36,13 @@ export async function buildDemo() {
 ${inline(css)}</style>
 </head>
 <body>
+<div class="veil on" id="boot" role="status"><svg viewBox="-50 -50 100 100" aria-hidden="true">${[0, 1, 2, 3, 4, 5].map((i) => `<ellipse rx="11" ry="21" cy="-25" fill="${i % 2 ? '#dd9167' : '#c56a3e'}" transform="rotate(${i * 60})"/>`).join('')}<circle r="11" fill="#efb548"/></svg><span>Загружаем…</span></div>
 <noscript><p style="padding:1rem">Чтобы открыть эту демонстрацию, включите JavaScript в браузере.</p></noscript>
 <script>
 ${inline(read('public/app.js'))}</script>
+<script>
+window.CVETY_IMG = ${JSON.stringify(images)};
+</script>
 <script>
 ${inline(bundle.outputFiles[0].text)}</script>
 </body>

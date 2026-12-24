@@ -36,7 +36,19 @@ const ICONS = {
   heart: '<path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/>',
   swap: '<path d="m17 1 4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="m7 23-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/>',
 };
-const art = (name, className) => new Safe(artSvg(name, className));
+// Картинки-иллюстрации лежат файлами в public/img; для остальных имён рисунок берётся из art.js.
+const IMG_V = 1; // увеличьте, если замените файлы картинок, чтобы у посетителей они обновились
+const RASTER = {
+  basket: ['tile-buy', 900, 600], wallet: ['tile-sell', 900, 600], swap: ['tile-swap', 900, 600], gift: ['tile-gift', 900, 600],
+  camera: ['pic-camera', 600, 600], pricetag: ['pic-pricetag', 600, 600], phone: ['pic-phone', 600, 600],
+  feed: ['pic-feed', 600, 600], disease: ['pic-disease', 600, 600], repot: ['pic-repot', 600, 600],
+  vineL: ['vine-left', 508, 1000], vineR: ['vine-right', 545, 1000],
+};
+const art = (name, className) => {
+  const r = RASTER[name];
+  if (!r) return new Safe(artSvg(name, className));
+  return new Safe(`<img class="art${className ? ' ' + className : ''}" src="/static/img/${r[0]}.webp?v=${IMG_V}" alt="" width="${r[1]}" height="${r[2]}">`);
+};
 const icon = (name) => new Safe(`<svg class="ico" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${ICONS[name]}</svg>`);
 
 const qs = (params) => {
@@ -89,7 +101,7 @@ ${noindex ? raw('<meta name="robots" content="noindex">') : ''}
 <body>
 <a class="skip" href="#main">Перейти к содержимому</a>
 <header class="top${home ? ' top-home' : ''}">
-  ${home ? html`<span class="top-vine top-vine-l">${art('vine')}</span><span class="top-vine top-vine-r">${art('vine')}</span>` : ''}
+  ${home ? html`<span class="top-vine top-vine-l">${art('vineL')}</span><span class="top-vine top-vine-r">${art('vineR')}</span>` : ''}
   <a class="brand" href="/">${home ? '' : art('logo', 'brand-logo')}<span class="brand-name">Цветы <span class="brand-2">по соседству</span></span></a>
   ${fontLink}
   ${home ? html`<p class="top-city">${art('sprig', 'sprig')}<span>${ctx.city || 'Растения от соседей'}</span>${art('sprig', 'sprig flip')}</p>` : ''}
@@ -391,7 +403,7 @@ ${errList.length ? html`<div class="alert" role="alert"><p><strong>Пожалу�
 
   <fieldset class="step" data-step="title">
     <legend>Название растения</legend>
-    ${picture('nametag')}
+    ${picture('basket')}
     <label for="title">Как называется растение?</label>
     <p class="hint" id="title-hint">Например: Фиалка</p>
     <input id="title" name="title" type="text" maxlength="${LIMITS.title}" value="${v.title ?? ''}" aria-describedby="title-hint" autocomplete="off" required>
@@ -464,7 +476,7 @@ ${errList.length ? html`<div class="alert" role="alert"><p><strong>Пожалу�
 
 export function donePage(ctx, { l }) {
   const body = html`
-<div class="hero">
+<div class="hero hero-done">
   ${art('done', 'hero-art big')}
   <h1>Объявление опубликовано!</h1>
   <p class="lead">«${l.title}» уже видят соседи. Ждите звонка.</p>
