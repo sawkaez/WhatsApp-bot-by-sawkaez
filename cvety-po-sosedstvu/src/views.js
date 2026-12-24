@@ -1,6 +1,5 @@
 // Страницы сайта. Всё, что подставляется в шаблон html`…`, экранируется автоматически.
-import { formatPhone, formatPrice, LIMITS } from './validate.js';
-import { LISTING_DAYS } from './db.js';
+import { formatPhone, formatPrice, LIMITS, LISTING_DAYS } from './validate.js';
 
 class Safe {
   constructor(s) { this.s = s; }

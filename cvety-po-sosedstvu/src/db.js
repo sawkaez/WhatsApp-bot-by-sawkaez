@@ -1,7 +1,8 @@
 import { DatabaseSync } from 'node:sqlite';
 import { placeKey } from './cities.js';
+import { LISTING_DAYS } from './validate.js';
 
-export const LISTING_DAYS = 30;
+export { LISTING_DAYS };
 const DAY = 24 * 60 * 60 * 1000;
 
 export function openDb(file) {

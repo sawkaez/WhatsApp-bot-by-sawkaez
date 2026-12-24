@@ -2,6 +2,7 @@
 import { canonCity, canonDistrict, findCity } from './cities.js';
 
 export const TYPES = ['sell', 'swap', 'gift'];
+export const LISTING_DAYS = 30; // сколько дней объявление показывается на сайте
 export const LIMITS = { title: 60, description: 500, swapFor: 100, maxPrice: 1_000_000 };
 
 /** Убирает управляющие и невидимые символы, схлопывает пробелы. */

@@ -60,9 +60,10 @@
 
   function formatPrice(n) { return String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00A0') + '\u00A0₽'; }
 
-  ready(function () {
+  function initForm() {
     var form = document.getElementById('new-form');
-    if (!form) return;
+    if (!form || form.getAttribute('data-ready')) return;
+    form.setAttribute('data-ready', '1');
     form.noValidate = true;
 
     var $ = function (id) { return document.getElementById(id); };
@@ -252,7 +253,7 @@
       fetch(form.action, { method: 'POST', body: fd, headers: { Accept: 'application/json' }, credentials: 'same-origin' })
         .then(function (r) { return r.json().catch(function () { return { ok: false, formError: 'Не получилось отправить объявление. Попробуйте ещё раз.' }; }); })
         .then(function (data) {
-          if (data.ok && data.url) { window.location.assign(data.url); return; }
+          if (data.ok && data.url) { (window.cvetyGo || function (u) { window.location.assign(u); })(data.url); return; }
           setSending(false);
           var errs = data.errors || {};
           var first = FIELD_ORDER.filter(function (k) { return errs[k]; })[0];
@@ -279,10 +280,15 @@
     form.addEventListener('input', clearError);
     form.addEventListener('change', function (e) { if (e.target.type !== 'file') clearError(); });
 
-    // Вернулись кнопкой «назад» на уже отправленную форму — открываем её заново, чистой.
-    window.addEventListener('pageshow', function (e) { if (e.persisted) window.location.reload(); });
-
     photoInput.required = false;
     show('photo', { noScroll: true });
+  }
+
+  // Вернулись кнопкой «назад» на уже отправленную форму — открываем её заново, чистой.
+  window.addEventListener('pageshow', function (e) {
+    if (e.persisted && document.getElementById('new-form')) window.location.reload();
   });
+
+  window.cvetyInitForm = initForm;
+  ready(initForm);
 })();

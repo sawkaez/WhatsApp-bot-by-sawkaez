@@ -1,7 +1,5 @@
 // Города и районы. Список редактируется в cities.json.
-import fs from 'node:fs';
-
-const raw = JSON.parse(fs.readFileSync(new URL('./cities.json', import.meta.url), 'utf8'));
+import raw from './cities.json' with { type: 'json' };
 
 /** Ключ для сравнения: без регистра, «ё» = «е». */
 export function placeKey(s) {
